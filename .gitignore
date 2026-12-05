@@ -1,0 +1,8 @@
+build/
+build-*/
+*.so
+*.o
+*.a
+.cache/
+compile_commands.json
+CMakeUserPresets.json

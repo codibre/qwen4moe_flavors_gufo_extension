@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "name": "q435b_flavors",
+  "version": "0.1.0",
+  "api_version": ">= 0.3.67",
+  "entry": "q435b_flavors_register",
+  "registration_target": "gufo_q435b_flavors",
+  "depends": [
+    "qwen4_35b_a3b"
+  ],
+  "platforms": [
+    "linux"
+  ],
+  "providers": [
+    {
+      "id": "q435b-flavors",
+      "capability": "text_generation",
+      "keys": [
+        "gguf:qwen4exp-q435b"
+      ],
+      "model_ids": [
+        "q435b-flavors"
+      ],
+      "speculative": [],
+      "target": "gufo_q435b_flavors_hip",
+      "entry": "q435b_flavors_provider_register"
+    }
+  ],
+  "options": [],
+  "targets": {
+    "gufo_q435b_flavors": {
+      "requires": []
+    },
+    "gufo_q435b_flavors_hip": {
+      "requires": [
+        "hip"
+      ]
+    }
+  },
+  "docs": {
+    "title": "AtomicChat Qwen4-35B-A3B-Uncensored IQ ladder",
+    "inputs": "AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF AD-IQ2_XXS / AD-IQ2_XS / AD-IQ3_S / AD-IQ4_XS (single-file imatrix ladders), BF16 or F16 mmproj; MTP from the artifact's own blk.40 block",
+    "guide": "README.md"
+  }
+}

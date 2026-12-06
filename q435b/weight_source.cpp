@@ -5,9 +5,9 @@
 
 #include <gufo/ext/experimental/ggml_dequant.hpp>
 
-#include <src/families/qwen/qwen4exp_model/config.hpp>
-#include <src/families/qwen/qwen4exp_model/ngram.hpp>
-#include <src/families/qwen/qwen4exp_model/weights.hpp>
+#include <src/models/qwen4_35b_a3b/config.hpp>
+#include <src/models/qwen4_35b_a3b/ngram.hpp>
+#include <src/models/qwen4_35b_a3b/weights.hpp>
 #include <gufo/ext/families/qwen/text/tokenizer.hpp>
 
 #include "q435b/format.hpp"
@@ -19,7 +19,7 @@ namespace gufo::ext::q435b {
 namespace {
 
 using core::GgmlType;
-using models::qwen4exp::Config;
+using models::qwen4_35b_a3b::Config;
 
 /// Read past the end of every device tensor by the vectorized loads.
 constexpr std::size_t kTailMargin = 4096;
@@ -41,7 +41,7 @@ std::unique_ptr<core::GgufReader> OpenFlavorGguf(const std::string& path,
 }
 
 bool IsFlavorArtifact(const std::string& path, std::string* error) {
-  // The claim predicate lives with the rest of the probe: qwen4exp:2048
+  // The claim predicate lives with the rest of the probe: qwen4:2048
   // metadata plus at least one trunk expert in a codebook encoding.
   return IsQ435bFlavorArtifact(path, error);
 }

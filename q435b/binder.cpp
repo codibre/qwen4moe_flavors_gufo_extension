@@ -1,6 +1,6 @@
 // The flavor binding: Qwen4-35B-A3B's trunk/draft descriptors bound from
 // an AtomicChat imatrix-ladder GGUF. It is the runtime's own binder
-// (gufo::models::qwen4exp's ModelWeights::Bind, main@ea6831f) with exactly
+// (gufo::models::qwen4_35b_a3b's ModelWeights::Bind, main@ea6831f) with exactly
 // two extensions: routed expert projections may also arrive in the
 // codebook quantizations this extension reads — in which case all three
 // projections of the expert FFN carry a q435b::FlavorState as
@@ -27,12 +27,12 @@ namespace gufo::ext::q435b {
 namespace {
 
 using core::GgmlType;
-using models::qwen4exp::HcMixer;
-using models::qwen4exp::LayerWeights;
-using models::qwen4exp::TensorRef;
+using models::qwen4_35b_a3b::HcMixer;
+using models::qwen4_35b_a3b::LayerWeights;
+using models::qwen4_35b_a3b::TensorRef;
 
 /// The runtime's own format table (the private FormatOf of
-/// src/families/qwen/qwen4exp_model/weights.cpp), mirrored here, plus this
+/// src/families/qwen/qwen4_model/weights.cpp), mirrored here, plus this
 /// module's flavor geometry for the types the runtime does not size.
 struct Size {
   std::uint32_t block;      ///< Elements per block.
@@ -352,7 +352,7 @@ struct Binder {
         }
         l.ple_conv1d.data = states->KeepHost(std::move(widened));
         l.ple_conv1d.type = GgmlType::kF32;
-        l.ple_conv1d.shard = models::qwen4exp::kHostShard;
+        l.ple_conv1d.shard = models::qwen4_35b_a3b::kHostShard;
         l.ple_conv1d.file_offset = 0;
       }
     }

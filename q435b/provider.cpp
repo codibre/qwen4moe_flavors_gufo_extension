@@ -17,9 +17,7 @@
 #include <gufo/ext/registry.hpp>
 #include <gufo/ext/text.hpp>
 
-#include "src/families/qwen/qwen4exp_engine/runner.hpp"
-#include "src/models/qwen4_35b_a3b/kernels/rocm/model_ops.hpp"
-#include "src/models/qwen4_35b_a3b/traits.hpp"
+#include "src/models/qwen4_35b_a3b/runner.hpp"
 
 #include "q435b/probe.hpp"
 #include "q435b/stages.hpp"
@@ -72,10 +70,8 @@ std::shared_ptr<gufo::ext::TextModelRunner> Create(
     }
     return nullptr;
   }
-  return ::gufo::models::qwen4exp::CreateQwen4expTextRunner(
-      ::gufo::models::qwen4_35b_a3b::Traits(),
-      ::gufo::models::qwen4_35b_a3b::rocm::Ops(), options, std::move(stages),
-      q435b::CreateQ435bWeightSource(), error);
+  return ::gufo::models::qwen4_35b_a3b::CreateQwen4TextRunner(
+      options, std::move(stages), q435b::CreateQ435bWeightSource(), error);
 }
 
 }  // namespace

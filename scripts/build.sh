@@ -30,7 +30,9 @@ EXT_DIR=$(cd "$(dirname "$0")/.." && pwd)
 GUFO=${GUFO:-gufo}
 export GUFO_SDK_DIR
 # The module builds against the gufo checkout: the SDK stand-in for the
-# host export carries no include dirs (see extension.cmake).
+# host export carries no include dirs (see extension.cmake). The checkout
+# MUST be the era the GUFO binary was built from — for the currently
+# installed binary that is c88477e (pre shared-engine refactor).
 GUFO_CHECKOUT=${GUFO_CHECKOUT:-$HOME/projects/personal/gufo}
 export GUFO_CHECKOUT
 

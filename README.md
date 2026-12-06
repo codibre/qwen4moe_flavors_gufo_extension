@@ -5,12 +5,15 @@ Qwen4-35B-A3B-Uncensored-GGUF](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-U
 codebook ("IQ") builds of Qwen4-35B-A3B on the in-tree `qwen4_35b_a3b`
 runtime, which refuses them by design.
 
-> **STATUS: scaffold (0.1.0).** The CPU-side claim logic (`q435b/probe.cpp`,
-> `q435b/format.hpp`), the manifest, the build script and this verdict are
-> complete and code-verified. The binder, weight source, MoE stage override
-> and routed IQ kernels are scoped file-by-file in [TODO.md](TODO.md) and
-> **not yet written**. Nothing here has been built, installed or run — no
-> cell below is "tested" until a run through llama-swap proves it.
+> **STATUS: implementation ported (0.1.0), era-pinned to the running
+> binary.** The full module is written: claim probe, flavor binder, weight
+> source (OpenEncoded PLE decoders), MoE stage override and the routed IQ
+> WMMA kernels — ported from the proven `qwen38_flash_next_flavors` 0.3.0
+> seams and adapted to the host model layer. All six TUs syntax-gate clean
+> against the pinned era. **Era pinning (see below): the sources target
+> `c88477e`, the era the installed gufo binary was built from.** Nothing
+> here has been run yet — no cell below is "tested" until a run through
+> llama-swap proves it.
 
 ## Verdict matrix (verified 2026-12-05)
 
@@ -96,8 +99,24 @@ flash_next does. The module therefore builds **against the gufo checkout**
 `GUFO=` (binary) and `GUFO_SDK_DIR=`.
 
 The module is stamped with the host build identity (`0.1.0:3d78aa40…` for
-`ea6831f`) and refuses to load into a different gufo build — rebuild after
-every gufo update (`gufo extension update`).
+the installed binary) and refuses to load into a different gufo build —
+rebuild after every gufo update (`gufo extension update`).
+
+### Era pinning
+
+The installed binary (`build/release/gufo`, built 2026-12-04) predates the
+shared-engine refactor (#1628, in `main` after `c88477e`): its exported
+surface is the per-model era — `gufo::models::qwen4_35b_a3b::{Config,
+ModelWeights, NgramTable, …}`, `gufo::ext::qwen::qwen4::{Stages,
+WeightSource, DefaultStages}` and
+`CreateQwen4TextRunner(options, stages, weights, error)`. A module is
+loaded by the binary that serves it, so the sources are pinned to a
+`c88477e` worktree (`GUFO_CHECKOUT`). When gufo is rebuilt from `main`,
+re-port mechanically — the seams were verified near-identical across the
+refactor (the old and new binder `weights.cpp` differ by 0 semantic lines
+after namespace normalization): namespaces `ext::qwen::qwen4` →
+`qwen4exp`, `models::qwen4_35b_a3b` → `models::qwen4exp`, include paths,
+and the factory gains `Traits(), rocm::Ops()` parameters.
 
 ## Serving plan (heretic)
 

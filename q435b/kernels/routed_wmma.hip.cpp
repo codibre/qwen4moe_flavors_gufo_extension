@@ -8,7 +8,7 @@
 
 #include "q435b/kernels/iq_codebooks.hpp"
 
-namespace quant = gufo::models::qwen4exp::iqref;
+namespace quant = gufo::ext::q435b::iqref;
 
 namespace gufo::ext::q435b::wmma {
 constexpr unsigned kThreads = 256;

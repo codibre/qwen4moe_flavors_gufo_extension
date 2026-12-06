@@ -9,7 +9,7 @@
 #include "q435b/kernels/rows.hpp"
 #include "q435b/kernels/routed_wmma.hpp"
 
-namespace fn = ::gufo::ext::qwen::qwen4exp;
+namespace fn = ::gufo::ext::qwen::qwen4;
 
 namespace gufo::ext::q435b {
 #include <cstdio>

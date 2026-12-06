@@ -8,7 +8,7 @@
 namespace gufo::ext::q435b {
 
 /// Whether an opened reader describes an AtomicChat imatrix-ladder artifact
-/// of Qwen4-35B-A3B: the qwen4exp architecture at the 2048-wide stream
+/// of Qwen4-35B-A3B: the qwen4 architecture at the 2048-wide stream
 /// with at least one trunk routed-expert projection in a codebook encoding
 /// the in-tree provider's probe rejects (IQ2_XXS..IQ4_XS). Mirrors the
 /// gate structure of src/models/qwen4_35b_a3b/probe.cpp, including its

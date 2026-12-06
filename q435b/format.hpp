@@ -6,11 +6,11 @@
 // the in-tree qwen4_35b_a3b probe rejects, and the Q4_0/Q4_1 PLE tables
 // its NgramTable cannot open. Sizes match ggml's block_iq*/block_q4*
 // layouts byte for byte (cross-checked against the vendored
-// qwen4exp_mmq/ggml-common.h static_asserts and the sibling module's
+// qwen4_mmq/ggml-common.h static_asserts and the sibling module's
 // q435b/format.hpp).
 //
-// The runtime (gufo::models::qwen4exp) sizes and binds the formats of its
-// own checkpoints (src/families/qwen/qwen4exp_model/weights.cpp); these
+// The runtime (gufo::models::qwen4_35b_a3b) sizes and binds the formats of its
+// own checkpoints (src/families/qwen/qwen4_model/weights.cpp); these
 // are the additional encodings only this module's binding, upload and
 // routed kernels read.
 
@@ -58,7 +58,7 @@ struct FlavorFormat {
 /// A routed expert projection encoded in a codebook quantization: the
 /// module's claim signal. The in-tree probe whitelist is
 /// {Q4_K, Q5_K, Q6_K, Q5_1, Q8_0} (src/models/qwen4_35b_a3b/probe.cpp);
-/// qwen4exp:2048 trunk experts outside it land here. Note the runtime's
+/// qwen4:2048 trunk experts outside it land here. Note the runtime's
 /// expert kernels refuse these types at BOTH tiers (tiled prefill switch
 /// and moe_vector_projection), which is why the module owns the routed
 /// IQ kernels rather than the host's MMQ adapter.

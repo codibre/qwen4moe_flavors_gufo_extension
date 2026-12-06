@@ -13,15 +13,15 @@
 #include <memory>
 #include <string>
 
-#include <src/families/qwen/qwen4exp_model/weights.hpp>
+#include <src/models/qwen4_35b_a3b/weights.hpp>
 
 #include "q435b/format.hpp"
 
 namespace gufo::ext::q435b {
 
-using ::gufo::models::qwen4exp::Config;
-using ::gufo::models::qwen4exp::ModelWeights;
-using ::gufo::models::qwen4exp::MtpWeights;
+using ::gufo::models::qwen4_35b_a3b::Config;
+using ::gufo::models::qwen4_35b_a3b::ModelWeights;
+using ::gufo::models::qwen4_35b_a3b::MtpWeights;
 
 /// The FlavorState objects a binding attached, alive as long as the
 /// descriptors that point at them.

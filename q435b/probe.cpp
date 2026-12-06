@@ -10,17 +10,17 @@ namespace gufo::ext::q435b {
 bool IsQ435bFlavorGguf(const core::GgufReader& reader) {
   const auto architecture =
       reader.GetMetadataString("general.architecture").value_or("");
-  // Qwen3.8 Flash-Next shares the `qwen4exp` architecture at a 2560-wide
+  // Qwen3.8 Flash-Next shares the `qwen4` architecture at a 2560-wide
   // stream; this module runs only Qwen4-35B-A3B's 2048-wide one (the
   // in-tree provider's own gate, mirrored so the two never overlap).
-  if (architecture != "qwen4exp" ||
-      reader.GetMetadataUint32("qwen4exp.embedding_length") !=
+  if (architecture != "qwen4" ||
+      reader.GetMetadataUint32("qwen4.embedding_length") !=
           std::optional<std::uint32_t>{2048}) {
     return false;
   }
-  const auto block_count = reader.GetMetadataUint32("qwen4exp.block_count");
+  const auto block_count = reader.GetMetadataUint32("qwen4.block_count");
   const auto nextn_layers =
-      reader.GetMetadataUint32("qwen4exp.nextn_predict_layers").value_or(0);
+      reader.GetMetadataUint32("qwen4.nextn_predict_layers").value_or(0);
   if (!block_count || nextn_layers >= *block_count) {
     return false;
   }

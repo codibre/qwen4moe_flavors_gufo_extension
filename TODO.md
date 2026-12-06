@@ -1,5 +1,13 @@
 # TODO — implementation plan (scaffold → working module)
 
+> **STATUS 2026-12-05**: §1–§4 IMPLEMENTED — ported from the sibling
+> seams and era-pinned to `c88477e` (the installed binary's era; see
+> README "Era pinning"), all six TUs syntax-gated clean. The first build
+> attempt targeted `ea6831f` headers and failed at dlopen on the missing
+> `rocm::Ops` export — the pre-refactor binary's export surface is the
+> per-model one, which is what the sources now target. §5 (upstream PLE
+> patch) and §6 (build + run cells) remain.
+
 Seams verified against gufo `main@ea6831f`. Template throughout: the store's
 `qwen38_flash_next_flavors` 0.3.0 thin host-dependent module
 (`~/.local/share/gufo/extensions/qwen38_flash_next_flavors/source/gsq/`),

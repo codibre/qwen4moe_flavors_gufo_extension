@@ -33,7 +33,19 @@
       }
     }
   ],
-  "options": [],
+  "options": [
+    {
+      "name": "--mtp-model",
+      "type": "path",
+      "commands": [
+        "serve"
+      ],
+      "providers": [
+        "qwen4moe-flavors"
+      ],
+      "help": "MTP draft model path for speculative decoding"
+    }
+  ],
   "targets": {
     "gufo_qwen4moe_flavors": {
       "requires": []

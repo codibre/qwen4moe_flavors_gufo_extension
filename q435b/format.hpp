@@ -7,7 +7,7 @@
 // its NgramTable cannot open. Sizes match ggml's block_iq*/block_q4*
 // layouts byte for byte (cross-checked against the vendored
 // qwen4exp_mmq/ggml-common.h static_asserts and the sibling module's
-// gsq/format.hpp).
+// q435b/format.hpp).
 //
 // The runtime (gufo::models::qwen4exp) sizes and binds the formats of its
 // own checkpoints (src/families/qwen/qwen4exp_model/weights.cpp); these

@@ -29,6 +29,10 @@ set -euo pipefail
 EXT_DIR=$(cd "$(dirname "$0")/.." && pwd)
 GUFO=${GUFO:-gufo}
 export GUFO_SDK_DIR
+# The module builds against the gufo checkout: the SDK stand-in for the
+# host export carries no include dirs (see extension.cmake).
+GUFO_CHECKOUT=${GUFO_CHECKOUT:-$HOME/projects/personal/gufo}
+export GUFO_CHECKOUT
 
 if ! command -v "$GUFO" >/dev/null 2>&1 && [[ ! -x "$GUFO" ]]; then
   echo "error: '$GUFO' is not runnable; set GUFO to your gufo binary" >&2
@@ -39,7 +43,8 @@ fi
 MISSING=()
 for f in extension.cpp q435b/probe.cpp q435b/binder.cpp q435b/identity.cpp \
          q435b/provider.cpp q435b/stages.cpp q435b/weight_source.cpp \
-         q435b/kernels/routed_iq.hip.cpp q435b/kernels/nan_probe.hip.cpp; do
+         q435b/kernels/routed_wmma.hip.cpp q435b/kernels/rows.hip.cpp \
+         q435b/kernels/nan_probe.hip.cpp; do
   [[ -f "$EXT_DIR/$f" ]] || MISSING+=("$f")
 done
 if ((${#MISSING[@]})); then

@@ -82,6 +82,88 @@ today**.
 experts/token_embd/PLE/output/nextn all `Q8_0` (+F32/BF16 norms) →
 **in-tree serves it today**.
 
+## Base repo — AtomicChat/Qwen4-35B-A3B-GGUF (probed 2026-12-06)
+
+Same probe, same gates — the in-tree gate reading above was re-verified
+identical at the module's pinned era `c88477e` (the shared-engine refactor
+moved files, not values). Raw JSON: `~/.hermes/cache/scratch/probe-base/`
+(per-file summary + `tensors-*.json`). 28 artifacts / 40 files; mmproj
+excluded (host-handled). Every artifact carries the same metadata block
+(arch `qwen4exp` / embd 2048 / 41 blocks / nextn 1 / vocab 248320 / ctx
+1048576) — the architecture gate passes everywhere; only storage formats
+differ.
+
+### Container identity vs the Uncensored repo
+
+Merged-across-shards tensor tables match 912/912 on name+shape+type, and
+file sizes match, for: AD-IQ2_XXS, AD-IQ2_XS, AD-IQ3_S, AD-IQ4_XS,
+AD-Q4_K_M, AD-Q5_K_M, AD-Q6_K (base single file vs Uncensored 2 shards)
+and Q8_0 (different split points). Weight VALUES differ (the Uncensored
+model is the abliterated ladder); the module binds as-stored, so the
+claim/bind surface is value-independent. The files are not byte-identical.
+
+### Shard-2 PLE tables (split-ple dirs; shard 1 carries the 911-tensor trunk)
+
+| Build | shard-2 PLE | token_embd |
+|---|---|---|
+| AD-IQ2_XS-PLE | Q4_0 | Q4_0 |
+| AD-IQ1-PLE4-Mixed-v1 | IQ4_NL | IQ4_NL |
+| AD-IQ2-PLE4-Mixed-v1 | IQ4_NL | IQ4_NL |
+| AD-IQ1-Quality-v3 / -v4 | Q2_0 (id 42) | Q4_0 |
+| AD-IQ2-Quality-v3 | Q2_0 | IQ4_NL |
+| AD-Q4-Quality | IQ4_NL | Q8_0 |
+| AD-Q5-Quality | IQ4_NL | Q8_0 |
+| AD-Q6-Quality | **Q5_1** | Q8_0 |
+
+Q2_0 = ggml type 42 (llama.cpp `GGMLQuantizationType`): no geometry in
+`FormatOf`/`FlavorFormatOf` and no n-gram row decoder → hard bind fail in
+host and module alike. (The probe script's stale name table printed it
+`?42`; classification was re-keyed on the raw type id.)
+
+### Per-artifact gate facts (trunk = blk.0–39; blk.40 = MTP block)
+
+| Artifact | Trunk experts | token_embd | PLE | blk.40 (MTP) | Verdict (0.1.0) |
+|---|---|---|---|---|---|
+| AD-IQ4_XS | IQ4_XS/Q4_K/Q5_K | Q8_0 | Q4_1 | nextn Q8_0+F32 | module-bindable — PROVEN via the Uncensored twin |
+| AD-IQ4_XS-v2 | IQ4_XS/Q4_K/Q5_K | Q8_0 | IQ4_NL | nextn Q8_0+F32 | module-bindable — not run |
+| AD-IQ3_S | IQ3_S/IQ4_XS/Q4_K | Q8_0 | Q4_0 | nextn Q8_0+F32 | module-bindable — not run |
+| AD-IQ2_XS | IQ2_S/IQ2_XS/IQ3_XXS | Q4_0 | Q4_0 | nextn Q4_K+F32 | claimed; bind blocked (IQ2_XS ∉ binder+kernel; Q4_0 embd) |
+| AD-IQ2_XXS | IQ2_S/IQ2_XS/IQ2_XXS | Q4_0 | Q4_0 | nextn Q4_K+F32 | claimed; bind blocked (IQ2_XXS/IQ2_XS ∉ binder+kernel; Q4_0 embd) |
+| AD-IQ2_XXS-Text | IQ2_S/IQ2_XS/IQ2_XXS (some gates IQ2_XS) | Q4_0 | Q4_0 | nextn Q4_K+F32 | claimed; bind blocked (same as AD-IQ2_XXS) |
+| AD-IQ2-Quality | IQ2_S/IQ3_S/IQ3_XXS/IQ4_XS/Q4_K | IQ4_NL | Q2_0 | nextn Q4_K+F32 | claimed; blocked by PLE Q2_0 only |
+| AD-IQ2-Quality-v2 | + IQ2_XXS×2 @ L0 | IQ4_NL | Q2_0 | nextn Q4_K+F32 | claimed; blocked (L0 expert + PLE) |
+| AD-IQ2-Quality-v3 (split) | same as v2 | IQ4_NL | Q2_0 (s2) | nextn Q4_K+F32 | claimed; blocked (L0 expert + PLE) |
+| AD-IQ1-Quality | IQ1_S×13/IQ2_S/IQ3_S/IQ3_XXS/IQ4_XS/Q4_K | Q4_0 | Q2_0 | nextn Q4_K+F32 | claimed; blocked (IQ1_S + embd + PLE) |
+| AD-IQ1-Quality-v2 | IQ1_S×13/IQ2_XS×17/IQ2_XXS×2 @ L0/IQ2_S/IQ3_S/IQ3_XXS/IQ4_XS/Q4_K | Q4_0 | Q2_0 | nextn Q4_K+F32 | claimed; blocked (IQ1_S/IQ2_XS/IQ2_XXS + embd + PLE) |
+| AD-IQ1-Quality-v3/-v4 (splits) | same as v2 | Q4_0 | Q2_0 (s2) | nextn Q4_K+F32 | claimed; blocked (same as v2) |
+| AD-IQ1-PLE4-Mixed-v1 (split) | IQ1_M/IQ1_S/IQ2_XS/IQ2_XXS | IQ4_NL | IQ4_NL (s2) | nextn Q4_K+F32; blk.40 experts Q3_K×3 | claimed; blocked (IQ1_M/IQ1_S/IQ2_XS/IQ2_XXS) |
+| AD-IQ2-PLE4-Mixed-v1 (split) | IQ2_S/IQ2_XS/IQ2_XXS/IQ3_XXS | IQ4_NL | IQ4_NL (s2) | nextn Q4_K+F32; blk.40 experts Q3_K×3 | claimed; blocked (IQ2_XS/IQ2_XXS) |
+| AD-IQ2_XS-PLE (split) | IQ2_S/IQ2_XS/IQ3_XXS | Q4_0 | Q4_0 (s2) | nextn Q4_K+F32 | claimed; blocked (IQ2_XS + embd) |
+| AD-Q4-Quality (single+split) | Q4_K/Q5_K | Q8_0 | IQ4_NL (s2) | nextn Q5_K+F32; blk.40 experts Q5_K | in-tree native |
+| AD-Q5-Quality (split) | Q5_K/Q6_K | Q8_0 | IQ4_NL (s2) | nextn Q5_K+F32; blk.40 experts Q5_K | in-tree native |
+| AD-Q6-Quality (split) | Q6_K/Q8_0 | Q8_0 | **Q5_1** (s2) | nextn Q5_K+F32; blk.40 experts Q5_K | upstream-blocked (PLE Q5_1) — the HF README's recommended 52 GB pick |
+| AD-Q4_K_M | Q4_K/Q5_K/Q6_K | Q8_0 | Q5_0 | nextn Q8_0+F32 | upstream-blocked (PLE Q5_0) |
+| AD-Q4_K_M-v2 | Q4_K/Q5_K/Q6_K | Q8_0 | IQ4_NL | nextn Q8_0+F32 | in-tree native (PLE refit removes v1's block) |
+| AD-Q4_K_M-Compact | Q4_K/Q5_K/Q6_K | Q8_0 | IQ4_NL | nextn Q8_0+F32 | in-tree native |
+| AD-Q4_K_M-Compact-v2 | **IQ4_XS**×12 (gate/up @ L0/14/17/18/20/22/23/26/39)/Q4_K/Q5_K | Q8_0 | IQ4_NL | nextn Q8_0+F32 | module-bindable — not run ("Q4_K_M" branding; the in-tree probe rejects it on IQ4_XS) |
+| AD-Q5_K_M | Q5_K/Q6_K | Q8_0 | Q5_1 | nextn Q8_0+F32 | upstream-blocked (PLE Q5_1) |
+| AD-Q6_K (single) | Q6_K/Q8_0 | Q8_0 | Q8_0 | nextn Q8_0+F32 | in-tree native |
+| Q8_0 (2 shards) | Q8_0 | Q8_0 | Q8_0 (s2) | nextn Q8_0+F32 | in-tree native |
+| BF16 (3 shards) | BF16 | BF16 | BF16 (s1, 41 GB) | nextn BF16+F32 | not claimed by either (BF16 ∉ in-tree whitelist; not a flavor) |
+
+Notes:
+
+- The Q3_K×3 in the PLE4-Mixed builds is blk.40 only — it does not change
+  any trunk verdict (those builds are blocked by IQ2-family experts anyway).
+- IQ2_XXS/IQ2_XS have sizing + claim geometry in `format.hpp` but sit
+  outside the binder's expert list and the kernel `WeightType` enum →
+  bind blocked (README caveat †).
+- In-tree verdicts assume the established split convention (the resident
+  unsloth 2-shard model is served this way): shard-2 tensors resolve
+  through the host reader.
+- Testing scope: no base-repo file has been run. The only proven cell of
+  this extension remains Uncensored AD-IQ4_XS (2026-12-05/06).
+
 ## Cross-checks
 
 - IQ block sizes used by `qwen4moe/format.hpp` match the vendored

@@ -5,15 +5,17 @@ Qwen4-35B-A3B-Uncensored-GGUF](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-U
 codebook ("IQ") builds of Qwen4-35B-A3B on the in-tree `qwen4_35b_a3b`
 runtime, which refuses them by design.
 
-> **STATUS: implementation ported (0.1.0), era-pinned to the running
-> binary.** The full module is written: claim probe, flavor binder, weight
+> **STATUS: 0.1.0 released and tagged (`v0.1.0`); first runtime cell
+> PROVEN.** The full module is written: claim probe, flavor binder, weight
 > source (OpenEncoded PLE decoders), MoE stage override and the routed IQ
 > WMMA kernels — ported from the proven `qwen38_flash_next_flavors` 0.3.0
-> seams and adapted to the host model layer. All six TUs syntax-gate clean
-> against the pinned era. **Era pinning (see below): the sources target
-> `c88477e`, the era the installed gufo binary was built from.** Nothing
-> here has been run yet — no cell below is "tested" until a run through
-> llama-swap proves it.
+> seams and adapted to the host model layer. **Era pinning (see below):
+> the sources target `c88477e`, the era the installed gufo binary was built
+> from.** AD-IQ4_XS (**Uncensored** repo) was served end-to-end through
+> llama-swap on 2026-12-05 and re-run with embedded-nextn MTP on 2026-12-06
+> — curves in [docs/BENCHMARKS.md](docs/BENCHMARKS.md). Every other cell is
+> header/gate analysis only: "not tested" means exactly that. Base-repo
+> compatibility (probed 2026-12-06) is documented below the matrix.
 
 ## Verdict matrix (verified 2026-12-05)
 
@@ -37,14 +39,23 @@ gufo `main@ea6831f`:
 | AD-Q4_K_M | 38.6 GB | Q4_K+Q5_K+Q6_K | **Q5_0** | Q8_0 | Q8_0 | **blocked upstream** — same; Q5_0 is not even in `FormatOf` |
 | AD-IQ4_XS | 35.4 GB | IQ4_XS+Q5_K · Q4_K+Q5_K | **Q4_1** | Q8_0 | Q8_0 → MTP host-bindable | **this module** |
 | AD-IQ3_S | 31.1 GB | IQ3_S+IQ4_XS · IQ4_XS+Q4_K | **Q4_0** | Q8_0 | Q8_0 → MTP host-bindable | **this module** |
-| AD-IQ2_XS | 24.2 GB | IQ2_XS+IQ2_S · IQ3_XXS+… | **Q4_0** | **Q4_0** | Q4_K → MTP needs binder extension | **this module** |
-| AD-IQ2_XXS | 23.1 GB | IQ2_XXS+IQ2_XS · IQ2_S+IQ2_XS | **Q4_0** | **Q4_0** | Q4_K → MTP needs binder extension | **this module** |
+| AD-IQ2_XS | 24.2 GB | IQ2_XS+IQ2_S · IQ3_XXS+… | **Q4_0** | **Q4_0** | Q4_K → MTP needs binder extension | **this module — claimed; bind blocked in 0.1.0** † |
+| AD-IQ2_XXS | 23.1 GB | IQ2_XXS+IQ2_XS · IQ2_S+IQ2_XS | **Q4_0** | **Q4_0** | Q4_K → MTP needs binder extension | **this module — claimed; bind blocked in 0.1.0** † |
 
 Every artifact is `qwen4exp` / embd 2048 / 41 blocks / nextn 1 / 256 experts
 (8 used) / ctx 1048576 — the architecture gate passes; only the storage
 formats differ from the in-tree whitelist. The imatrix ladders mix types
 *within* one build (e.g. AD-IQ2_XXS: gate/up `IQ2_XXS×30+IQ2_XS×10`, down
 `IQ2_XS×30+IQ2_S×10`), so the binder attaches a per-tensor `FlavorState`.
+
+† **IQ2-pair caveat (0.1.0).** The probe *claims* AD-IQ2_XXS/AD-IQ2_XS, but
+the binder cannot *bind* them in this release: `IQ2_XXS`/`IQ2_XS` sit
+outside the binder's expert list and the routed-kernel `WeightType` enum
+(`format.hpp` carries their geometry and the claim predicate — execution
+does not), and their `token_embd` Q4_0 is refused by the as-stored rule
+(see Architecture below; TODO.md §1). Those files fail at bind, after a
+successful claim. AD-IQ3_S/AD-IQ4_XS have no such gap — every type they
+store is in the binder lists and the kernel enum.
 
 ### Why the K_M builds are not this module's job
 
@@ -57,6 +68,76 @@ binder then fails on the PLE table. A module cannot rescue them. The fix
 belongs upstream and is small: add `Q5_0`/`Q5_1` to the PLE binder list with
 n-gram row decoding (`DequantizeQ5_0`/`DequantizeQ5_1` are already exported
 by the runtime) and `Q5_0` to `FormatOf`. See TODO.md §5.
+
+## Base-repo compatibility — AtomicChat/Qwen4-35B-A3B-GGUF (probed 2026-12-06)
+
+The base (non-abliterated) repo publishes the same four IQ-ladder rungs
+plus refits, Quality builds and PLE splits. Method: the same HTTP-Range GGUF
+header probes over **all 28 published weight artifacts** (40 files; shard-2
+PLE tables included), tensor-table diffs against the Uncensored probes, and
+the same gate reading (the in-tree gates were re-verified identical at the
+module's pinned era `c88477e` and at `ea6831f`). Per-file evidence:
+[docs/FLAVORS.md](docs/FLAVORS.md).
+
+**Testing scope (read first):** the only runtime-proven cell of this
+extension is **Uncensored AD-IQ4_XS** (llama-swap, 2026-12-05/06). No
+base-repo file has been run. Everything below is container-level
+compatibility from header analysis — not a run cell.
+
+### The ladder rungs are container-identical across repos
+
+| Rung | Size (both repos) | Base vs Uncensored | Module verdict (0.1.0) | Runtime cell |
+|---|---|---|---|---|
+| AD-IQ4_XS | 35,430,220,064 B | 912/912 tensors identical (name+shape+type) | bindable incl. MTP | **PROVEN** via the Uncensored twin |
+| AD-IQ3_S | 31,088,349,472 B | 912/912 identical | bindable incl. MTP | not run |
+| AD-IQ2_XS | 24,229,947,680 B | 912/912 identical | claimed; bind blocked † | not run |
+| AD-IQ2_XXS | 23,139,428,640 B | 912/912 identical | claimed; bind blocked † | not run |
+
+"Identical" = the same 912 tensors by name, shape and storage type, at the
+same file size. The files are **not** byte-identical — the Uncensored model
+is the abliterated ladder, so weight *values* differ. The module binds
+as-stored and never interprets values beyond quantization decoding, so the
+claim/bind surface is unaffected; that is why the proven cell transfers as
+*container* compatibility. (AD-Q4_K_M, AD-Q5_K_M, AD-Q6_K and Q8_0 merge
+identically across repos too, modulo shard packaging.)
+
+### Every base-repo artifact
+
+Verdicts are 0.1.0 gate outcomes from header analysis; none is
+runtime-tested. † = the IQ2-pair caveat above.
+
+| Artifact | Size (B) | Verdict | Why |
+|---|---|---|---|
+| AD-IQ4_XS-v2 | 35,428,143,392 | module-bindable | experts IQ4_XS/Q4_K/Q5_K; token_embd Q8_0; PLE IQ4_NL (v1's Q4_1 refit); nextn Q8_0 |
+| AD-Q4_K_M-Compact-v2 | 36,015,345,952 | module-bindable | a "Q4_K_M" build that is really a module artifact: IQ4_XS on 9 gate/up layers (0/14/17/18/20/22/23/26/39); rest bindable; PLE IQ4_NL |
+| AD-IQ2_XXS-Text | 23,135,234,336 | claimed; bind blocked † | ladder variant of AD-IQ2_XXS (some gates IQ2_XS; HF README: experimental MTP-off build) — same gaps |
+| AD-IQ2-Quality | 23,395,432,736 | claimed; bind blocked | PLE **Q2_0** only — experts and token_embd IQ4_NL are bindable |
+| AD-IQ2-Quality-v2 | 23,393,335,584 | claimed; bind blocked | IQ2_XXS×2 @ layer 0 + PLE Q2_0 |
+| AD-IQ2-Quality-v3 (split) | 17,633,206,560 + 5,760,129,216 | claimed; bind blocked | IQ2_XXS×2 @ layer 0 + shard-2 PLE Q2_0 |
+| AD-IQ1-Quality | 21,271,187,744 | claimed; bind blocked | IQ1_S×13 experts + token_embd Q4_0 + PLE Q2_0 |
+| AD-IQ1-Quality-v2 | 21,271,187,744 | claimed; bind blocked | IQ1_S×13 + IQ2_XS×17 + IQ2_XXS×2 @ L0 experts + token_embd Q4_0 + PLE Q2_0 |
+| AD-IQ1-Quality-v3 (split) | 15,511,058,720 + 5,760,129,216 | claimed; bind blocked | same as v2; shard-2 PLE Q2_0 |
+| AD-IQ1-Quality-v4 (split) | 15,511,058,720 + 5,760,129,216 | claimed; bind blocked | same as v3 |
+| AD-IQ1-PLE4-Mixed-v1 (split) | 9,750,634,592 + 11,520,258,240 | claimed; bind blocked | IQ1_M/IQ1_S/IQ2_XS/IQ2_XXS experts (+Q3_K in blk.40); token_embd IQ4_NL and shard-2 PLE IQ4_NL fine |
+| AD-IQ2-PLE4-Mixed-v1 (split) | 11,870,666,848 + 11,520,258,240 | claimed; bind blocked | IQ2_XXS trunk experts (+Q3_K in blk.40); PLE IQ4_NL fine |
+| AD-IQ2_XS-PLE (split) | 12,709,689,632 + 11,520,258,240 | claimed; bind blocked † | IQ2_XS experts + token_embd Q4_0; shard-2 PLE Q4_0 is bindable |
+| AD-Q4-Quality (single) | 36,230,934,816 | in-tree native | experts Q4_K/Q5_K; PLE IQ4_NL |
+| AD-Q4-Quality (split) | 24,710,676,768 + 11,520,258,240 | in-tree native | same; shard-2 PLE IQ4_NL |
+| AD-Q4_K_M-v2 | 38,575,968,544 | in-tree native | PLE refit Q5_0→IQ4_NL — v1's upstream block is gone |
+| AD-Q4_K_M-Compact | 36,016,656,672 | in-tree native | experts Q4_K/Q5_K/Q6_K; PLE IQ4_NL |
+| AD-Q5-Quality (split) | 31,664,685,344 + 11,520,258,240 | in-tree native | experts Q5_K/Q6_K; shard-2 PLE IQ4_NL |
+| AD-Q6_K (single file) | 54,142,177,568 | in-tree native | experts Q6_K/Q8_0; PLE Q8_0 (Uncensored repo ships 2 shards — merged table identical) |
+| Q8_0 (2 shards) | 38,232,744,032 + 21,760,487,648 | in-tree native | experts Q8_0; shard-2 PLE Q8_0 |
+| AD-Q4_K_M | 38,576,714,016 | blocked upstream | PLE **Q5_0** ∉ host PLE binder (TODO §5 patch) |
+| AD-Q5_K_M | 43,652,587,808 | blocked upstream | PLE **Q5_1** ∉ host PLE binder |
+| AD-Q6-Quality (split) | 36,820,926,752 + 15,360,344,256 | blocked upstream | shard-2 PLE **Q5_1** — note: the HF README's recommended 52 GB pick |
+| BF16 (3 shards) | 44,729,995,392 + 44,568,844,736 + 23,512,147,776 | not claimed by either | BF16 experts ∉ in-tree whitelist; not a codebook flavor — the reference build is unservable by gufo today |
+
+Q2_0 (ggml type 42) has no geometry in `FormatOf`/`FlavorFormatOf` and no
+n-gram row decoder — a hard bind fail, not a slowdown. The TODO §5 upstream
+patch (PLE binder += Q5_0/Q5_1 with row decoding) would unblock all three
+upstream-blocked rows. The mmproj files (BF16/F16) are host-handled vision
+projectors, out of module scope; both repos publish them.
 
 ## Architecture
 
@@ -77,12 +158,13 @@ Thin **host-dependent module** (the shape the store's
 - PLE: `NgramTable::OpenEncoded` with `DequantizeQ4_0`/`DequantizeQ4_1` row
   decoders (both exported by the runtime; `OpenEncoded` exists at
   `src/families/qwen/qwen4exp_model/ngram.hpp:102`).
-- token_embd `Q4_0` (AD-IQ2_XXS/IQ2_XS): dequantized to Q8_0 **at bind
-  time** — the embedding lookup is not a stage-run projection and
-  `RejectFormat` refuses `format_state` outside them
-  (`device_model.cpp`); the host's own `CopyAsQ8_0` for Q6_K/dense-Q5_K is
-  the precedent. Flagged in TODO.md §1 for owner review against the
-  native-as-stored rule.
+- token_embd `Q4_0` (AD-IQ2_XXS/IQ2_XS): **refused** by the shipped binder
+  (accepted set `{Q8_0, IQ4_NL, Q6_K, BF16, F16, F32}`). The earlier
+  dequant-to-Q8_0-at-bind idea was deliberately NOT shipped — converting
+  weights at load time is against the owner's as-stored hard rule. An
+  as-stored embedding route (the host's own `CopyAsQ8_0` for Q6_K/dense-Q5_K
+  is the precedent, plus a `format_state` path `RejectFormat` would admit)
+  is flagged in TODO.md §1 for owner review.
 - Expert geometry is friendly here: `expert_ff = 512` divides the 256-element
   IQ superblock exactly (Flash-Next's 640 does not — which is why the sibling
   module needed special-casing; this port does not).
@@ -124,8 +206,11 @@ and the factory gains `Traits(), rocm::Ops()` parameters.
   or **Q8_0** (60.0 GB) — native.
 - **With this module**: AD-IQ4_XS (35.4 GB) is the recommended first run
   cell — best IQ quality whose MTP block (`Q8_0` nextn) binds through the
-  host. AD-IQ3_S second. The IQ2 pair runs without `--speculative` until the
-  MTP binder extension (TODO §1) lands.
+  host — and it is the one PROVEN cell (Uncensored repo, 2026-12-05/06).
+  AD-IQ3_S second (header-bindable, not yet run). The IQ2 pair is claimed
+  but **not servable in 0.1.0** (bind blocked — matrix caveat †); it needs
+  the binder/kernel/token_embd gaps (TODO §1) closed before any run cell,
+  MTP included.
 - Slot hygiene per owner rules: all traffic through llama-swap
   (`127.0.0.1:8642`), `--cache-ram-bytes off` (the checkpoint-capture path
   is where the sibling's host NaN was born; RAM-off keeps it dormant),

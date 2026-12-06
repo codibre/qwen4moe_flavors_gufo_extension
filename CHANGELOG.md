@@ -1,5 +1,27 @@
 # Changelog
 
+## Docs — 2026-12-06 (post-0.1.0; no code change, release pin unchanged)
+
+- **Base-repo compatibility analysis**: probed all 28 published weight
+  artifacts of `AtomicChat/Qwen4-35B-A3B-GGUF` (HTTP-Range headers, shard-2
+  PLE tables included) against the module and in-tree gates (re-verified
+  identical at `c88477e` and `ea6831f`). The four IQ-ladder rungs — plus
+  AD-Q4_K_M, AD-Q5_K_M, AD-Q6_K and Q8_0 — are container-identical to the
+  Uncensored repo (912/912 tensors on name+shape+type, same file sizes):
+  container compatibility confirmed, **no new run cell** (the only proven
+  cell remains Uncensored AD-IQ4_XS, 2026-12-05/06). Notables: AD-IQ4_XS-v2
+  and AD-Q4_K_M-Compact-v2 are module-bindable (untested); every Quality
+  build is blocked by PLE Q2_0 and/or IQ1_S/IQ2-family experts; the base
+  repo's AD-Q6-Quality is upstream-blocked (shard-2 PLE Q5_1 — the HF
+  README's recommended pick); BF16 is claimed by neither provider.
+  Evidence: docs/FLAVORS.md; summary tables: README.
+- **README corrections**: STATUS block updated to the proven 0.1.0 state
+  (it still claimed "nothing here has been run yet"); the IQ2-pair matrix
+  rows now state the 0.1.0 bind gaps (IQ2_XXS/IQ2_XS outside the binder
+  expert list and the kernel enum; token_embd Q4_0 refused) instead of an
+  unqualified "this module"; the token_embd bullet now describes the
+  shipped as-stored refusal instead of the unshipped dequant-at-bind idea.
+
 ## 0.1.0 — first runtime cell PROVEN (2026-12-05)
 
 - **AD-IQ4_XS served end-to-end through llama-swap** (qwen4moe_test control

@@ -33,6 +33,10 @@ BASE = ("The quick brown fox jumps over the lazy dog while the sun sets "
         "behind the distant hills and the river flows steadily toward the "
         "sea. ")
 
+# chars-per-token estimate, calibrated from measured prompt_tokens (any
+# response with a token count updates it, including size-rejected ones)
+CPT = {"value": 4.0}
+
 
 def chat(model, content, max_tokens=4, timeout=1200):
     body = json.dumps({
@@ -115,6 +119,9 @@ def run_pass(depth, cpt, attempt_budget=3):
                 "cache_reuse": cache.get("reuse"),
                 "wall_s": round(time.time() - t0, 1),
             }
+            if rec["prompt_tokens"]:
+                # Calibrate from EVERY measurement, even size-rejected ones.
+                CPT["value"] = len(prompt) / rec["prompt_tokens"]
             bad = validate(rec, len(prompt), depth)
             if bad is None:
                 return rec
@@ -143,11 +150,24 @@ def main():
             print(f"  warmup attempt {attempt}: {e}", flush=True)
             time.sleep(15)
 
-    cpt = 4.0  # chars-per-token seed for English prose
+    # Explicit calibration: one small request to learn the real
+    # chars-per-token of the base text before sizing any pass.
+    print("calibrating...", flush=True)
+    cal_prompt = build_prompt(1024, CPT["value"], "CAL")
+    try:
+        r = chat(SLOT, cal_prompt, max_tokens=2, timeout=300)
+        pt = (r.get("usage") or {}).get("prompt_tokens")
+        if pt:
+            CPT["value"] = len(cal_prompt) / pt
+    except Exception as e:
+        print(f"  calibration request failed ({e}); seeding from failures",
+              flush=True)
+    print(f"  cpt={CPT['value']:.3f}", flush=True)
+
     results = []
     for depth in depths:
-        print(f"=== depth {depth} (cpt={cpt:.3f})", flush=True)
-        rec = run_pass(depth, cpt)
+        print(f"=== depth {depth} (cpt={CPT['value']:.3f})", flush=True)
+        rec = run_pass(depth, CPT["value"])
         if rec is None:
             continue
         results.append(rec)
@@ -157,8 +177,6 @@ def main():
               f"prefill={rec['prefill_tps']:.1f} t/s "
               f"decode={rec['decode_tps']} t/s wall={rec['wall_s']}s",
               flush=True)
-        # Calibrate chars-per-token from the measurement for later depths.
-        cpt = rec["sent_chars"] / max(1, rec["prompt_tokens"] or 1)
 
     # Self-heal: hand the GPU back to the session slot.
     try:

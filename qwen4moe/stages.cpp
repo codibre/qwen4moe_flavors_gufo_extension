@@ -1,17 +1,17 @@
-#include "q435b/stages.hpp"
+#include "qwen4moe/stages.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 
-#include "q435b/format.hpp"
-#include "q435b/kernels/nan_probe.hpp"
-#include "q435b/kernels/rows.hpp"
-#include "q435b/kernels/routed_wmma.hpp"
+#include "qwen4moe/format.hpp"
+#include "qwen4moe/kernels/nan_probe.hpp"
+#include "qwen4moe/kernels/rows.hpp"
+#include "qwen4moe/kernels/routed_wmma.hpp"
 
 namespace fn = ::gufo::ext::qwen::qwen4;
 
-namespace gufo::ext::q435b {
+namespace gufo::ext::qwen4moe {
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -52,7 +52,7 @@ Sizes ComputeSizes(const fn::Limits& limits) {
   return s;
 }
 
-class Q435bStages final : public fn::Stages {
+class Qwen4moeStages final : public fn::Stages {
 public:
   [[nodiscard]] std::size_t ScratchBytes(const fn::Limits& limits) const override {
     const Sizes s = ComputeSizes(limits);
@@ -69,7 +69,7 @@ public:
     tiles_ = reinterpret_cast<std::int32_t*>(p);
     if (NanDbgEnabled()) {
       std::fprintf(stderr,
-                   "[q435b-nan] TILESGEO scratch=%p tiles_entries=%zu "
+                   "[qwen4moe-nan] TILESGEO scratch=%p tiles_entries=%zu "
                    "slot_rows_max=%zu expert_max=%zu blob_bytes=%zu\n",
                    attachment.scratch, sizes_.tiles_entries,
                    sizes_.slot_rows_max, sizes_.expert_max,
@@ -100,7 +100,7 @@ public:
     const std::uint32_t slot_rows = in.rows * in.slots;
     if (in.ids == nullptr) {
       if (ctx.error != nullptr && ctx.error->empty()) {
-        *ctx.error = "q435b: flavor projection without expert ids";
+        *ctx.error = "qwen4moe: flavor projection without expert ids";
       }
       return false;
     }
@@ -110,7 +110,7 @@ public:
     }
     if (slot_rows > sizes_.slot_rows_max) {
       if (ctx.error != nullptr && ctx.error->empty()) {
-        *ctx.error = "q435b: flavor route exceeds its scratch";
+        *ctx.error = "qwen4moe: flavor route exceeds its scratch";
       }
       return false;
     }
@@ -123,7 +123,7 @@ public:
     if (NanDbgEnabled() &&
         (route_capacity_ > sizes_.tiles_entries || tiles_probe-- <= 0)) {
       std::fprintf(stderr,
-                   "[q435b-nan] TILES-PROJ slot_rows=%u E=%u tr=%u cap=%u "
+                   "[qwen4moe-nan] TILES-PROJ slot_rows=%u E=%u tr=%u cap=%u "
                    "entries=%zu tiles=%p\n",
                    slot_rows, w.experts(), route_tile_rows_, route_capacity_,
                    sizes_.tiles_entries, (void*)tiles_);
@@ -133,7 +133,7 @@ public:
                       route_capacity_, ctx.stream);
     if (hipGetLastError() != hipSuccess) {
       if (ctx.error != nullptr && ctx.error->empty()) {
-        *ctx.error = "q435b: flavor tile map launch failed";
+        *ctx.error = "qwen4moe: flavor tile map launch failed";
       }
       return false;
     }
@@ -149,7 +149,7 @@ public:
       static long lin_calls = 0;
       if (++lin_calls <= 12) {
         std::fprintf(stderr,
-                     "[q435b-lin] pass rows=%u slots=%u w=%ux%u e=%u ntok=%u "
+                     "[qwen4moe-lin] pass rows=%u slots=%u w=%ux%u e=%u ntok=%u "
                      "layer=%d\n",
                      in.rows, in.slots, w.rows(), w.cols(), w.experts(),
                      ctx.n_tokens, ctx.layer.index());
@@ -171,7 +171,7 @@ public:
         ctx.defaults.HalfRows(act, in.x, w.cols()));
     if (hx == nullptr) {
       if (ctx.error != nullptr && ctx.error->empty()) {
-        *ctx.error = "q435b: missing F16 activation rows for the flavor linear";
+        *ctx.error = "qwen4moe: missing F16 activation rows for the flavor linear";
       }
       return false;
     }
@@ -186,7 +186,7 @@ public:
                              std::max(in.slots, 1U), nullptr, out, nullptr,
                              w.rows(), w.cols(), ctx.stream)) {
       if (ctx.error != nullptr && ctx.error->empty()) {
-        *ctx.error = "q435b: flavor GEMM launch failed";
+        *ctx.error = "qwen4moe: flavor GEMM launch failed";
       }
       return false;
     }
@@ -259,14 +259,14 @@ public:
     if (up.format_state() == nullptr || down.format_state() == nullptr) {
       if (ctx.error->empty()) {
         *ctx.error =
-            "q435b: flavor expert trio partially carries flavor state in layer " +
+            "qwen4moe: flavor expert trio partially carries flavor state in layer " +
             std::to_string(ctx.layer.index());
       }
       return false;
     }
     if (routing.last_only && ctx.n_tokens > 0) {
       static const char* catchup_mode = [] {
-        const char* m = std::getenv("Q435B_CATCHUP");
+        const char* m = std::getenv("QWEN4MOE_CATCHUP");
         return m != nullptr && m[0] != '\0' ? m : "last";
       }();
       if (std::strcmp(catchup_mode, "base") == 0) {
@@ -317,7 +317,7 @@ public:
     NanLaunchCheck("shared_expert", ctx.layer.index());
     if (ctx.n_tokens == 0) {
       if (routing.overlap && !ctx.defaults.JoinSide(ctx)) return false;
-      static const bool no_half2 = std::getenv("Q435B_NO_HALFDOWN") != nullptr;
+      static const bool no_half2 = std::getenv("QWEN4MOE_NO_HALFDOWN") != nullptr;
       ctx.defaults.MoeEpilogue(ctx, routing, out, !no_half2);
       return true;
     }
@@ -333,7 +333,7 @@ public:
         static long rdump = 0;
         if (rdump++ < 200) {
           std::fprintf(stderr,
-                       "[q435b-nan] moe_ctx layer=%d ntok=%u pass=%llu "
+                       "[qwen4moe-nan] moe_ctx layer=%d ntok=%u pass=%llu "
                        "last_only=%d x=%p out=%p sup=%p sdown=%p sgate=%p "
                        "rows=%zu cols=%zu\n",
                        ctx.layer.index(), ctx.n_tokens, NanPassValue(),
@@ -354,7 +354,7 @@ public:
     NanLaunchCheck("half_rows", ctx.layer.index());
     if (hx == nullptr) {
       if (ctx.error->empty()) {
-        *ctx.error = "q435b: no F16 activation rows for the flavor experts";
+        *ctx.error = "qwen4moe: no F16 activation rows for the flavor experts";
       }
       return false;
     }
@@ -371,7 +371,7 @@ public:
     // them from the ids with the host's padded-bucket contract.
     if (NanDbgEnabled() && ctx.n_tokens <= 16 && ctx.n_tokens >= 2) {
       std::fprintf(stderr,
-                   "[q435b-nan] geom layer=%d ntok=%u used=%u experts=%u rows=%u "
+                   "[qwen4moe-nan] geom layer=%d ntok=%u used=%u experts=%u rows=%u "
                    "tile_rows=%u cap=%zu gate_m=%u gate_k=%u down_m=%u\n",
                    ctx.layer.index(), ctx.n_tokens, routing.used, experts,
                    rows, tile_rows, capacity, gate.rows(), gate.cols(),
@@ -379,7 +379,7 @@ public:
       std::fflush(stderr);
     }
     static const bool narrow_wide =
-        std::getenv("Q435B_NARROW_WIDE") != nullptr;
+        std::getenv("QWEN4MOE_NARROW_WIDE") != nullptr;
     if (ctx.n_tokens <= 16 && narrow_wide) {
       // A/B for the 0.3.x regression: take the pre-0.3 (0.2.0-era) route
       // for narrow batches too. The host keeps such batches on its own
@@ -388,7 +388,7 @@ public:
       NanLaunchCheck("compact_routes_narrow", ctx.layer.index());
     }
     if (ctx.n_tokens <= 16 &&
-        std::getenv("Q435B_DEFAULT_VERIFY") != nullptr) {
+        std::getenv("QWEN4MOE_DEFAULT_VERIFY") != nullptr) {
       // Diagnostic A/B: hand the whole narrow (decode/verify) batch back to
       // the runtime's own route; the flavor experts still go through the
       // flavor GEMMs the defaults reach for wide batches.
@@ -406,7 +406,7 @@ public:
     if (NanDbgEnabled() &&
         (capacity > sizes_.tiles_entries || tiles_overage-- <= 0)) {
       std::fprintf(stderr,
-                   "[q435b-nan] TILES-WIDE layer=%d rows=%u E=%u tr=%u cap=%u "
+                   "[qwen4moe-nan] TILES-WIDE layer=%d rows=%u E=%u tr=%u cap=%u "
                    "entries=%zu tiles=%p\n",
                    ctx.layer.index(), rows, experts, tile_rows, capacity,
                    sizes_.tiles_entries, (void*)tiles_);
@@ -431,13 +431,13 @@ public:
                              routing.scratch.gate, nullptr, gate.rows(),
                              gate.cols(), ctx.stream)) {
       if (ctx.error->empty()) {
-        *ctx.error = "q435b: flavor gate projection failed";
+        *ctx.error = "qwen4moe: flavor gate projection failed";
       }
       return false;
     }
     NanLaunchCheck("gate_gemm", ctx.layer.index());
     static const bool scratch_zero =
-        std::getenv("Q435B_SCRATCH_ZERO") != nullptr;
+        std::getenv("QWEN4MOE_SCRATCH_ZERO") != nullptr;
     if (scratch_zero) {
       const std::size_t zr = static_cast<std::size_t>(capacity);
       hipMemsetAsync(routing.scratch.up, 0, zr * up.rows() * sizeof(__half),
@@ -454,7 +454,7 @@ public:
                              reinterpret_cast<__half*>(routing.scratch.up),
                              up.rows(), up.cols(), ctx.stream)) {
       if (ctx.error->empty()) {
-        *ctx.error = "q435b: flavor up projection failed";
+        *ctx.error = "qwen4moe: flavor up projection failed";
       }
       return false;
     }
@@ -472,7 +472,7 @@ public:
                              reinterpret_cast<__half*>(routing.scratch.down),
                              down.rows(), down.cols(), ctx.stream)) {
       if (ctx.error->empty()) {
-        *ctx.error = "q435b: flavor down projection failed";
+        *ctx.error = "qwen4moe: flavor down projection failed";
       }
       return false;
     }
@@ -489,7 +489,7 @@ public:
                  ctx.layer.index(), ctx.n_tokens, ctx.stream);
     }
     if (routing.overlap && !ctx.defaults.JoinSide(ctx)) return false;
-    static const bool no_half = std::getenv("Q435B_NO_HALFDOWN") != nullptr;
+    static const bool no_half = std::getenv("QWEN4MOE_NO_HALFDOWN") != nullptr;
     ctx.defaults.MoeEpilogue(ctx, routing, out, !no_half);
     NanLaunchCheck("epilogue", ctx.layer.index());
     if (NanDbgEnabled()) {
@@ -521,9 +521,9 @@ private:
 
 }  // namespace
 
-std::unique_ptr<fn::Stages> CreateQ435bStages(std::string* error) {
+std::unique_ptr<fn::Stages> CreateQwen4moeStages(std::string* error) {
   (void)error;
-  return std::make_unique<Q435bStages>();
+  return std::make_unique<Qwen4moeStages>();
 }
 
-}  // namespace gufo::ext::q435b
+}  // namespace gufo::ext::qwen4moe

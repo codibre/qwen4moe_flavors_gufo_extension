@@ -3,7 +3,7 @@
 // (gufo::models::qwen4_35b_a3b's ModelWeights::Bind, main@ea6831f) with exactly
 // two extensions: routed expert projections may also arrive in the
 // codebook quantizations this extension reads — in which case all three
-// projections of the expert FFN carry a q435b::FlavorState as
+// projections of the expert FFN carry a qwen4moe::FlavorState as
 // TensorRef::format_state — and the PLE table may be Q4_0/Q4_1. Everything
 // else, including validation and the shard location of each payload, is
 // the runtime's.
@@ -13,7 +13,7 @@
 // PLE depthwise conv (the PR #939 UpcastF32 precedent), never a quant
 // conversion.
 
-#include "q435b/binder.hpp"
+#include "qwen4moe/binder.hpp"
 
 #include <gufo/ext/experimental/ggml_dequant.hpp>
 
@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-namespace gufo::ext::q435b {
+namespace gufo::ext::qwen4moe {
 namespace {
 
 using core::GgmlType;
@@ -408,7 +408,7 @@ std::uint8_t* FlavorStates::KeepHost(std::vector<float> values) {
 
 void FlavorStates::Clear() { impl_.reset(); }
 
-bool BindQ435bTrunk(const core::GgufReader& reader, ModelWeights* weights,
+bool BindQwen4moeTrunk(const core::GgufReader& reader, ModelWeights* weights,
                     FlavorStates* states, std::string* error) {
   auto config = Config::FromGguf(reader, true, error);
   if (!config.has_value()) {
@@ -474,7 +474,7 @@ bool BindQ435bTrunk(const core::GgufReader& reader, ModelWeights* weights,
   return true;
 }
 
-bool BindQ435bMtp(const core::GgufReader& reader, const Config& trunk,
+bool BindQwen4moeMtp(const core::GgufReader& reader, const Config& trunk,
                   MtpWeights* mtp, FlavorStates* states, std::string* error) {
   auto config = Config::FromGguf(reader, false, error);
   if (!config.has_value()) {
@@ -498,4 +498,4 @@ bool BindQ435bMtp(const core::GgufReader& reader, const Config& trunk,
   return true;
 }
 
-}  // namespace gufo::ext::q435b
+}  // namespace gufo::ext::qwen4moe

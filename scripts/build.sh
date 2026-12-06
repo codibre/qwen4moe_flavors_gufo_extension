@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build and install q435b_flavors as a gufo extension MODULE.
+# Build and install qwen4moe_flavors as a gufo extension MODULE.
 #
 # gufo 0.3+ builds extensions against the SDK that ships with the gufo
 # binary you already run: gufo itself is NOT rebuilt, so one binary serves
@@ -43,10 +43,10 @@ fi
 
 # Preflight: the implementation must be complete before any compile.
 MISSING=()
-for f in extension.cpp q435b/probe.cpp q435b/binder.cpp q435b/identity.cpp \
-         q435b/provider.cpp q435b/stages.cpp q435b/weight_source.cpp \
-         q435b/kernels/routed_wmma.hip.cpp q435b/kernels/rows.hip.cpp \
-         q435b/kernels/nan_probe.hip.cpp; do
+for f in extension.cpp qwen4moe/probe.cpp qwen4moe/binder.cpp qwen4moe/identity.cpp \
+         qwen4moe/provider.cpp qwen4moe/stages.cpp qwen4moe/weight_source.cpp \
+         qwen4moe/kernels/routed_wmma.hip.cpp qwen4moe/kernels/rows.hip.cpp \
+         qwen4moe/kernels/nan_probe.hip.cpp; do
   [[ -f "$EXT_DIR/$f" ]] || MISSING+=("$f")
 done
 if ((${#MISSING[@]})); then

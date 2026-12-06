@@ -3,7 +3,7 @@
 Probed 2026-12-05 with the range-limited GGUF header probe
 (`~/.hermes/cache/scratch/gguf_header_probe.py`; HTTP Range, ≤96 MB/file,
 no gufo binary involved). Raw JSON per file in
-`~/.hermes/cache/scratch/probe-q435b/`. Field order per gguf spec:
+`~/.hermes/cache/scratch/probe-qwen4moe/`. Field order per gguf spec:
 name, n_dims(u32), dims(u64×n), TYPE(u32), OFFSET(u64); type enum = gguf
 file-level table. The probe was validated this session against the resident
 unsloth UD-Q4_K_XL shard (histogram matches the documented quant).
@@ -84,7 +84,7 @@ experts/token_embd/PLE/output/nextn all `Q8_0` (+F32/BF16 norms) →
 
 ## Cross-checks
 
-- IQ block sizes used by `q435b/format.hpp` match the vendored
+- IQ block sizes used by `qwen4moe/format.hpp` match the vendored
   `ggml-common.h` static_asserts: IQ2_XXS 2+256/8·2=66, IQ2_XS 2+64+8=74,
   IQ2_S 2+64+16=82, IQ3_XXS 2+3·32=98, IQ3_S 2+13·8+4=110, IQ4_XS
   2+2+4+128=136 (QK_K=256); Q4_0 18/32, Q4_1 20/32, Q5_0 22/32, Q5_1

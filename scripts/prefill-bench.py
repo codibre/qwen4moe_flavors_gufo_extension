@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prefill benchmark for the q435b_flavors control slot THROUGH llama-swap.
+"""Prefill benchmark for the qwen4moe_flavors control slot THROUGH llama-swap.
 
 Owner rules honored:
   - every request goes through the router (:8642); no direct engine, no
@@ -11,7 +11,7 @@ Owner rules honored:
 
 Usage: python3 scripts/prefill-bench.py [depth1,depth2,...]
 Default depths: 8192,16384,32768,65536,131072
-Results: /tmp/q435b-prefill-bench.jsonl (one JSON record per accepted pass)
+Results: /tmp/qwen4moe-prefill-bench.jsonl (one JSON record per accepted pass)
 """
 import json
 import os
@@ -22,10 +22,10 @@ import urllib.error
 import urllib.request
 
 ROUTER = "http://127.0.0.1:8642"
-SLOT = "q435b_test"
+SLOT = "qwen4moe_test"
 SESSION_SLOT = "intermediate3"
 YAML = os.path.expanduser("~/.hermes/llama-swap.yaml")
-OUT = "/tmp/q435b-prefill-bench.jsonl"
+OUT = "/tmp/qwen4moe-prefill-bench.jsonl"
 MIN_CONTEXT = 135168
 
 # Base prose paragraph; repeated to size the prompt. ~135 chars.
@@ -117,6 +117,8 @@ def run_pass(depth, cpt, attempt_budget=3):
                 "finish_reason": (resp.get("choices") or [{}])[0]
                                  .get("finish_reason"),
                 "cache_reuse": cache.get("reuse"),
+                "draft_tokens": u.get("draft_tokens"),
+                "draft_tokens_accepted": u.get("draft_tokens_accepted"),
                 "wall_s": round(time.time() - t0, 1),
             }
             if rec["prompt_tokens"]:
@@ -175,7 +177,8 @@ def main():
             f.write(json.dumps(rec) + "\n")
         print(f"    prompt_tokens={rec['prompt_tokens']} "
               f"prefill={rec['prefill_tps']:.1f} t/s "
-              f"decode={rec['decode_tps']} t/s wall={rec['wall_s']}s",
+              f"decode={rec['decode_tps']} t/s wall={rec['wall_s']}s "
+              f"draft={rec['draft_tokens_accepted']}/{rec['draft_tokens']}",
               flush=True)
 
     # Self-heal: hand the GPU back to the session slot.
@@ -187,11 +190,14 @@ def main():
 
     print("\n== SUMMARY ==", flush=True)
     print(f"{'target':>8} {'prompt_tok':>10} {'prefill t/s':>11} "
-          f"{'decode t/s':>10} {'wall s':>7}", flush=True)
+          f"{'decode t/s':>10} {'wall s':>7} {'draft acc/tok':>14}",
+          flush=True)
     for rec in results:
         print(f"{rec['depth_target']:>8} {rec['prompt_tokens']:>10} "
               f"{rec['prefill_tps']:>11.1f} {str(rec['decode_tps']):>10} "
-              f"{rec['wall_s']:>7}", flush=True)
+              f"{rec['wall_s']:>7} "
+              f"{str(rec['draft_tokens_accepted']) + '/' + str(rec['draft_tokens']):>14}",
+              flush=True)
     failed = [d for d in depths if d not in
               {r['depth_target'] for r in results}]
     if failed:

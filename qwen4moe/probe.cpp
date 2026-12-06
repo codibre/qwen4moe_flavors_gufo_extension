@@ -1,4 +1,4 @@
-#include "q435b/probe.hpp"
+#include "qwen4moe/probe.hpp"
 
 #include <charconv>
 #include <cstdint>
@@ -7,9 +7,9 @@
 #include <string>
 #include <unistd.h>
 
-#include "q435b/format.hpp"
+#include "qwen4moe/format.hpp"
 
-namespace gufo::ext::q435b {
+namespace gufo::ext::qwen4moe {
 
 namespace {
 
@@ -18,7 +18,7 @@ namespace {
 // lands in an append-only file that survives the journal. Remove or gate
 // before the release build.
 void Diag(const std::string& line) {
-  if (std::FILE* f = std::fopen("/tmp/q435b-module.log", "a")) {
+  if (std::FILE* f = std::fopen("/tmp/qwen4moe-module.log", "a")) {
     std::fprintf(f, "[probe %d] %s\n", static_cast<int>(::getpid()),
                  line.c_str());
     std::fclose(f);
@@ -27,7 +27,7 @@ void Diag(const std::string& line) {
 
 }  // namespace
 
-bool IsQ435bFlavorGguf(const core::GgufReader& reader) {
+bool IsQwen4moeFlavorGguf(const core::GgufReader& reader) {
   const auto architecture =
       reader.GetMetadataString("general.architecture").value_or("");
   // Qwen3.8 Flash-Next shares the `qwen4exp` architecture at a 2560-wide
@@ -90,18 +90,18 @@ bool IsQ435bFlavorGguf(const core::GgufReader& reader) {
   return false;
 }
 
-bool IsQ435bFlavorArtifact(const std::string& path, std::string* error) {
+bool IsQwen4moeFlavorArtifact(const std::string& path, std::string* error) {
   core::GgufOpenOptions options;
   options.allow_unsized_tensors = true;
   auto reader = core::GgufReader::OpenFile(path, error, options);
   if (reader == nullptr) {
     return false;
   }
-  const bool flavor = IsQ435bFlavorGguf(*reader);
+  const bool flavor = IsQwen4moeFlavorGguf(*reader);
   if (!flavor && error != nullptr) {
     error->clear();
   }
   return flavor;
 }
 
-}  // namespace gufo::ext::q435b
+}  // namespace gufo::ext::qwen4moe

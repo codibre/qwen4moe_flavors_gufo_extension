@@ -1,7 +1,7 @@
-#ifndef GUFO_EXT_Q435B_KERNELS_NAN_PROBE_HPP_
-#define GUFO_EXT_Q435B_KERNELS_NAN_PROBE_HPP_
+#ifndef GUFO_EXT_QWEN4MOE_KERNELS_NAN_PROBE_HPP_
+#define GUFO_EXT_QWEN4MOE_KERNELS_NAN_PROBE_HPP_
 
-// Env-gated (Q435B_NAN) non-finite probes for the flavor MoE path. Kernel
+// Env-gated (QWEN4MOE_NAN) non-finite probes for the flavor MoE path. Kernel
 // launches record offenders into pinned memory; a monitor thread prints
 // them, so nothing here perturbs stream order or graph capture beyond one
 // read-only kernel per scan.
@@ -12,7 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::ext::q435b {
+namespace gufo::ext::qwen4moe {
 
 [[nodiscard]] bool NanDbgEnabled();
 
@@ -34,6 +34,6 @@ void NanLaunchCheck(const char* site, int layer);
 void NanScanHostReport(const char* what, int layer, std::uint32_t row,
                        const float* v, std::size_t n);
 
-}  // namespace gufo::ext::q435b
+}  // namespace gufo::ext::qwen4moe
 
-#endif  // GUFO_EXT_Q435B_KERNELS_NAN_PROBE_HPP_
+#endif  // GUFO_EXT_QWEN4MOE_KERNELS_NAN_PROBE_HPP_

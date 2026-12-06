@@ -1,11 +1,11 @@
 # Benchmarks
 
-## Prefill curve — AD-IQ4_XS via q435b_flavors (2026-12-05)
+## Prefill curve — AD-IQ4_XS via qwen4moe_flavors (2026-12-05)
 
 Artifact: `AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF` **AD-IQ4_XS**
-(35,430,220,064 B), served through llama-swap slot `q435b_test`
+(35,430,220,064 B), served through llama-swap slot `qwen4moe_test`
 (`--context 135168 --sessions 1 --cache-ram-bytes off`, no speculative,
-gufo@c88477e binary + q435b_flavors 0.1.0 module). Harness:
+gufo@c88477e binary + qwen4moe_flavors 0.1.0 module). Harness:
 `scripts/prefill-bench.py` (one process, strictly sequential passes,
 per-pass eviction retry, `cache_reuse=none` validation, self-heal at
 end). Raw records: `docs/prefill-bench-20261205.jsonl`.

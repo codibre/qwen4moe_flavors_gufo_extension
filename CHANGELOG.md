@@ -2,7 +2,7 @@
 
 ## 0.1.0 — first runtime cell PROVEN (2026-12-05)
 
-- **AD-IQ4_XS served end-to-end through llama-swap** (q435b_test control
+- **AD-IQ4_XS served end-to-end through llama-swap** (qwen4moe_test control
   slot, gufo@c88477e binary + this module): probe claimed
   `blk.3.ffn_gate_exps.weight` (type_id 23 = IQ4_XS), `load_completed`
   5.0 s, 23.6 GB device at load, decode 45–47 tok/s, coherent 512-token
@@ -28,7 +28,7 @@ are native; AD-Q4_K_M/AD-Q5_K_M are blocked upstream (in-tree probe
 claims them, PLE binder rejects Q5_0/Q5_1, no module failover); the IQ
 ladder (AD-IQ2_XXS/IQ2_XS/IQ3_S/IQ4_XS) is this module's claim surface.
 
-Scaffold (same day): `q435b/format.hpp` flavor geometry (IQ2_XXS 256/66,
+Scaffold (same day): `qwen4moe/format.hpp` flavor geometry (IQ2_XXS 256/66,
 IQ2_XS 256/74, IQ2_S 256/82, IQ3_XXS 256/98, IQ3_S 256/110, IQ4_XS
 256/136, Q4_0 32/18, Q4_1 32/20, Q5_0 32/22, Q5_1 32/24) + FlavorState
 seam; claim predicate mirroring the in-tree probe; manifest +

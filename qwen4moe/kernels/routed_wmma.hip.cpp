@@ -1,4 +1,4 @@
-#include "q435b/kernels/routed_wmma.hpp"
+#include "qwen4moe/kernels/routed_wmma.hpp"
 
 #include <hip/hip_bfloat16.h>
 
@@ -6,11 +6,11 @@
 #include <cstdint>
 #include <stdexcept>
 
-#include "q435b/kernels/iq_codebooks.hpp"
+#include "qwen4moe/kernels/iq_codebooks.hpp"
 
-namespace quant = gufo::ext::q435b::iqref;
+namespace quant = gufo::ext::qwen4moe::iqref;
 
-namespace gufo::ext::q435b::wmma {
+namespace gufo::ext::qwen4moe::wmma {
 constexpr unsigned kThreads = 256;
 
 
@@ -1866,4 +1866,4 @@ bool RoutedGatedF16Gemm(const void* gate, const void* up, WeightType type,
 constexpr unsigned kSsmProjectionTileTokens = 32;
 
 
-}  // namespace gufo::ext::q435b::wmma
+}  // namespace gufo::ext::qwen4moe::wmma

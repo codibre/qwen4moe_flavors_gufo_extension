@@ -1,5 +1,5 @@
-#ifndef GUFO_EXT_Q435B_KERNELS_ROWS_HPP_
-#define GUFO_EXT_Q435B_KERNELS_ROWS_HPP_
+#ifndef GUFO_EXT_QWEN4MOE_KERNELS_ROWS_HPP_
+#define GUFO_EXT_QWEN4MOE_KERNELS_ROWS_HPP_
 
 // Route compaction for the flavor MoE path.
 
@@ -7,7 +7,7 @@
 
 #include <cstdint>
 
-namespace gufo::ext::q435b::wmma {
+namespace gufo::ext::qwen4moe::wmma {
 
 /// Decode/verify batches (n_tokens <= 16) never fill expert_counts: the
 /// host keeps those passes on its vector route and skips the histogram.
@@ -20,6 +20,6 @@ void DecodeRoutes(const std::int32_t* ids, std::uint32_t* counts,
                   std::uint32_t slots, std::uint32_t k,
                   std::uint32_t n_experts, hipStream_t stream);
 
-}  // namespace gufo::ext::q435b::wmma
+}  // namespace gufo::ext::qwen4moe::wmma
 
-#endif  // GUFO_EXT_Q435B_KERNELS_ROWS_HPP_
+#endif  // GUFO_EXT_QWEN4MOE_KERNELS_ROWS_HPP_

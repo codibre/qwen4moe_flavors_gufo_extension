@@ -1,11 +1,11 @@
-#ifndef GUFO_EXT_Q435B_BINDER_HPP_
-#define GUFO_EXT_Q435B_BINDER_HPP_
+#ifndef GUFO_EXT_QWEN4MOE_BINDER_HPP_
+#define GUFO_EXT_QWEN4MOE_BINDER_HPP_
 
 // The flavor binding: Qwen4-35B-A3B's trunk/draft descriptors bound from a
-// pruned ("Q435B") GGUF. It is the runtime's own binder (ModelWeights::Bind)
+// pruned ("QWEN4MOE") GGUF. It is the runtime's own binder (ModelWeights::Bind)
 // with exactly two extensions: routed expert projections may also arrive in
 // the codebook quantizations this extension reads — in which case all three
-// projections of the expert FFN carry a q435b::FlavorState as
+// projections of the expert FFN carry a qwen4moe::FlavorState as
 // TensorRef::format_state — and the PLE table may be Q5_1. Everything else,
 // including validation and the shard location of each payload, is the
 // runtime's.
@@ -15,9 +15,9 @@
 
 #include <src/models/qwen4_35b_a3b/weights.hpp>
 
-#include "q435b/format.hpp"
+#include "qwen4moe/format.hpp"
 
-namespace gufo::ext::q435b {
+namespace gufo::ext::qwen4moe {
 
 using ::gufo::models::qwen4_35b_a3b::Config;
 using ::gufo::models::qwen4_35b_a3b::ModelWeights;
@@ -45,16 +45,16 @@ private:
 
 /// Binds and validates the flavor trunk. On success `states` owns every
 /// format_state the descriptors reference.
-[[nodiscard]] bool BindQ435bTrunk(const core::GgufReader& reader,
+[[nodiscard]] bool BindQwen4moeTrunk(const core::GgufReader& reader,
                                 ModelWeights* weights, FlavorStates* states,
                                 std::string* error);
 
 /// Binds the MTP draft block from a `shared-*` sidecar (or the artifact's
 /// own block), flavor experts included.
-[[nodiscard]] bool BindQ435bMtp(const core::GgufReader& reader,
+[[nodiscard]] bool BindQwen4moeMtp(const core::GgufReader& reader,
                               const Config& trunk, MtpWeights* mtp,
                               FlavorStates* states, std::string* error);
 
-}  // namespace gufo::ext::q435b
+}  // namespace gufo::ext::qwen4moe
 
-#endif  // GUFO_EXT_Q435B_BINDER_HPP_
+#endif  // GUFO_EXT_QWEN4MOE_BINDER_HPP_

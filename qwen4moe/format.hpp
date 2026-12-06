@@ -1,13 +1,13 @@
-#ifndef GUFO_EXT_Q435B_FORMAT_HPP_
-#define GUFO_EXT_Q435B_FORMAT_HPP_
+#ifndef GUFO_EXT_QWEN4MOE_FORMAT_HPP_
+#define GUFO_EXT_QWEN4MOE_FORMAT_HPP_
 
 // Storage geometry of the AtomicChat imatrix ladder for Qwen4-35B-A3B
-// ("q435b flavors"): the codebook expert quantizations (IQ2_XXS..IQ4_XS)
+// ("qwen4moe flavors"): the codebook expert quantizations (IQ2_XXS..IQ4_XS)
 // the in-tree qwen4_35b_a3b probe rejects, and the Q4_0/Q4_1 PLE tables
 // its NgramTable cannot open. Sizes match ggml's block_iq*/block_q4*
 // layouts byte for byte (cross-checked against the vendored
 // qwen4_mmq/ggml-common.h static_asserts and the sibling module's
-// q435b/format.hpp).
+// qwen4moe/format.hpp).
 //
 // The runtime (gufo::models::qwen4_35b_a3b) sizes and binds the formats of its
 // own checkpoints (src/families/qwen/qwen4_model/weights.cpp); these
@@ -19,7 +19,7 @@
 
 #include <gufo/ext/gguf_reader.hpp>
 
-namespace gufo::ext::q435b {
+namespace gufo::ext::qwen4moe {
 
 struct FlavorFormat {
   std::uint32_t block;  ///< Elements per block.
@@ -127,6 +127,6 @@ struct FlavorState {
              : static_cast<const FlavorState*>(format_state)->type;
 }
 
-}  // namespace gufo::ext::q435b
+}  // namespace gufo::ext::qwen4moe
 
-#endif  // GUFO_EXT_Q435B_FORMAT_HPP_
+#endif  // GUFO_EXT_QWEN4MOE_FORMAT_HPP_

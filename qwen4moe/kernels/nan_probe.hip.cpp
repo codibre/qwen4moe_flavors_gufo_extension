@@ -1,4 +1,4 @@
-#include "q435b/kernels/nan_probe.hpp"
+#include "qwen4moe/kernels/nan_probe.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -8,7 +8,7 @@
 #include <cstring>
 #include <thread>
 
-namespace gufo::ext::q435b {
+namespace gufo::ext::qwen4moe {
 namespace {
 
 struct NanBox {
@@ -91,7 +91,7 @@ void EnsureBox() {
         const int m = n < 64 ? n : 64;
         for (int k = 0; k < m; ++k) {
           std::fprintf(stderr,
-                       "[q435b-nan] %c layer=%d ntok=%llu pass=%llu hit %d: %g "
+                       "[qwen4moe-nan] %c layer=%d ntok=%llu pass=%llu hit %d: %g "
                        "@ elem %llu\n",
                        g_box->tag[k] ? g_box->tag[k] : '?', g_box->layer[k],
                        g_box->ntok[k], g_box->pass[k], k, g_box->v[k],
@@ -119,15 +119,15 @@ bool ScanCapturing(hipStream_t stream) {
 }  // namespace  (closes the probe helpers opened near the top)
 
 bool NanDbgEnabled() {
-  static const bool on = std::getenv("Q435B_NAN") != nullptr;
+  static const bool on = std::getenv("QWEN4MOE_NAN") != nullptr;
   return on;
 }
 
-// Optional magnitude threshold (Q435B_NAN_HUGE): values with |v| over it are
+// Optional magnitude threshold (QWEN4MOE_NAN_HUGE): values with |v| over it are
 // reported like non-finites, to trace overflow drift layer by layer.
 static float NanHugeThreshold() {
   static const float t = [] {
-    const char* e = std::getenv("Q435B_NAN_HUGE");
+    const char* e = std::getenv("QWEN4MOE_NAN_HUGE");
     return e != nullptr ? std::strtof(e, nullptr) : 0.0f;
   }();
   return t;
@@ -168,7 +168,7 @@ void NanLaunchCheck(const char* site, int layer) {
   static std::atomic<long> reports{0};
   const long r = reports.fetch_add(1);
   if (r < 24) {
-    std::fprintf(stderr, "[q435b-launch] %s layer=%d pass=%llu: %s\n", site,
+    std::fprintf(stderr, "[qwen4moe-launch] %s layer=%d pass=%llu: %s\n", site,
                  layer, g_pass.load(), hipGetErrorString(e));
     std::fflush(stderr);
   }
@@ -194,11 +194,11 @@ void NanScanHostReport(const char* what, int layer, std::uint32_t row,
   const long r = reports.fetch_add(1);
   if (r < 12) {
     std::fprintf(stderr,
-                 "[q435b-nan] %s layer=%d row=%u bad=%d (nonfinite=%d huge=%d) "
+                 "[qwen4moe-nan] %s layer=%d row=%u bad=%d (nonfinite=%d huge=%d) "
                  "first=%g @ %zu (cum=%ld)\n",
                  what, layer, row, bad, nonfinite, huge, first, where, t);
     std::fflush(stderr);
   }
 }
 
-}  // namespace gufo::ext::q435b
+}  // namespace gufo::ext::qwen4moe

@@ -1,4 +1,4 @@
-#include "q435b/weight_source.hpp"
+#include "qwen4moe/weight_source.hpp"
 
 #include <cstring>
 #include <vector>
@@ -10,12 +10,12 @@
 #include <src/models/qwen4_35b_a3b/weights.hpp>
 #include <gufo/ext/families/qwen/text/tokenizer.hpp>
 
-#include "q435b/format.hpp"
-#include "q435b/identity.hpp"
-#include "q435b/kernels/nan_probe.hpp"
-#include "q435b/probe.hpp"
+#include "qwen4moe/format.hpp"
+#include "qwen4moe/identity.hpp"
+#include "qwen4moe/kernels/nan_probe.hpp"
+#include "qwen4moe/probe.hpp"
 
-namespace gufo::ext::q435b {
+namespace gufo::ext::qwen4moe {
 namespace {
 
 using core::GgmlType;
@@ -41,17 +41,17 @@ std::unique_ptr<core::GgufReader> OpenFlavorGguf(const std::string& path,
 }
 
 bool IsFlavorArtifact(const std::string& path, std::string* error) {
-  // The claim predicate lives with the rest of the probe: qwen4:2048
+  // The claim predicate lives with the rest of the probe: qwen4exp:2048
   // metadata plus at least one trunk expert in a codebook encoding.
-  return IsQ435bFlavorArtifact(path, error);
+  return IsQwen4moeFlavorArtifact(path, error);
 }
 
-bool Q435bWeightSource::Probe(const std::string& model_path) const {
+bool Qwen4moeWeightSource::Probe(const std::string& model_path) const {
   std::string error;
   return IsFlavorArtifact(model_path, &error);
 }
 
-bool Q435bWeightSource::Open(const std::string& model_path,
+bool Qwen4moeWeightSource::Open(const std::string& model_path,
                            const std::string& mtp_path, std::string* error) {
   reader_ = OpenFlavorGguf(model_path, error);
   if (reader_ == nullptr) {
@@ -66,11 +66,11 @@ bool Q435bWeightSource::Open(const std::string& model_path,
   return true;
 }
 
-bool Q435bWeightSource::BindTrunk(ModelWeights* weights, std::string* error) {
-  return BindQ435bTrunk(*reader_, weights, &states_, error);
+bool Qwen4moeWeightSource::BindTrunk(ModelWeights* weights, std::string* error) {
+  return BindQwen4moeTrunk(*reader_, weights, &states_, error);
 }
 
-bool Q435bWeightSource::BindMtp(const Config& trunk, MtpWeights* mtp,
+bool Qwen4moeWeightSource::BindMtp(const Config& trunk, MtpWeights* mtp,
                               std::string* error) {
   if (mtp_reader_ == nullptr) {
     if (error != nullptr) {
@@ -78,16 +78,16 @@ bool Q435bWeightSource::BindMtp(const Config& trunk, MtpWeights* mtp,
     }
     return false;
   }
-  return BindQ435bMtp(*mtp_reader_, trunk, mtp, &mtp_states_, error);
+  return BindQwen4moeMtp(*mtp_reader_, trunk, mtp, &mtp_states_, error);
 }
 
 std::unique_ptr<::gufo::tokenization::QwenTokenizer>
-Q435bWeightSource::Tokenizer(const Config& config, std::string* error) {
+Qwen4moeWeightSource::Tokenizer(const Config& config, std::string* error) {
   (void)config;
   return ::gufo::tokenization::QwenTokenizer::CreateFromGguf(*reader_, error);
 }
 
-std::unique_ptr<NgramTable> Q435bWeightSource::Ngram(const ModelWeights& weights,
+std::unique_ptr<NgramTable> Qwen4moeWeightSource::Ngram(const ModelWeights& weights,
                                                    std::string* error) {
   const auto& t = weights.ple_table;
   if (IsFlavorPleEncoding(t.type)) {
@@ -122,7 +122,7 @@ std::unique_ptr<NgramTable> Q435bWeightSource::Ngram(const ModelWeights& weights
       t.rows, weights.config.ple_head_dim, t.type, error);
 }
 
-std::span<const core::GgufMappedRegion> Q435bWeightSource::Regions(
+std::span<const core::GgufMappedRegion> Qwen4moeWeightSource::Regions(
     bool mtp) const {
   if (mtp) {
     return mtp_reader_ ? mtp_reader_->GetMappedRegions()
@@ -131,7 +131,7 @@ std::span<const core::GgufMappedRegion> Q435bWeightSource::Regions(
   return reader_->GetMappedRegions();
 }
 
-fn::Tensor Q435bWeightSource::Upload(const TensorRef& t, const UploadHint& hint,
+fn::Tensor Qwen4moeWeightSource::Upload(const TensorRef& t, const UploadHint& hint,
                                    UploadContext& upload) {
   (void)hint;
   const auto* state = static_cast<const FlavorState*>(t.format_state);
@@ -161,13 +161,32 @@ fn::Tensor Q435bWeightSource::Upload(const TensorRef& t, const UploadHint& hint,
                     static_cast<std::uint32_t>(t.experts), state);
 }
 
-std::string Q435bWeightSource::Identity() const { return Q435bIdentityHex(*reader_); }
+std::string Qwen4moeWeightSource::Identity() const { return Qwen4moeIdentityHex(*reader_); }
 
-std::string Q435bWeightSource::DraftIdentity() const {
-  return mtp_reader_ ? Q435bIdentityHex(*mtp_reader_) : std::string{};
+std::string Qwen4moeWeightSource::DraftIdentity() const {
+  return mtp_reader_ ? Qwen4moeIdentityHex(*mtp_reader_) : std::string{};
 }
 
-std::uint32_t Q435bWeightSource::NativeContextLength(
+std::string Qwen4moeWeightSource::MtpPath(
+    const std::string& model_path, const std::string& requested) const {
+  if (!requested.empty()) {
+    return requested;
+  }
+  // Embedded draft block: the in-tree rule — a GGUF declaring
+  // nextn_predict_layers >= 1 serves its own MTP block (blk.<trunk_layers>
+  // .nextn.*), so MtpPath returns the model path and the runner marks the
+  // draft own_draft. The header open here is a lazy map, nothing more.
+  std::string error;
+  auto reader = OpenFlavorGguf(model_path, &error);
+  if (reader == nullptr) {
+    return {};
+  }
+  const auto nextn =
+      reader->GetMetadataUint32("qwen4exp.nextn_predict_layers").value_or(0);
+  return nextn >= 1 ? model_path : std::string{};
+}
+
+std::uint32_t Qwen4moeWeightSource::NativeContextLength(
     const std::string& model_path) const {
   auto reader = OpenFlavorGguf(model_path, nullptr);
   if (reader == nullptr) {
@@ -177,13 +196,13 @@ std::uint32_t Q435bWeightSource::NativeContextLength(
   return config.has_value() ? config->context_length : 0;
 }
 
-std::string Q435bWeightSource::ModelName() const {
+std::string Qwen4moeWeightSource::ModelName() const {
   return std::string(
       reader_->GetMetadataString("general.name").value_or("Qwen4-35B-A3B-Uncensored"));
 }
 
-std::unique_ptr<fn::WeightSource> CreateQ435bWeightSource() {
-  return std::make_unique<Q435bWeightSource>();
+std::unique_ptr<fn::WeightSource> CreateQwen4moeWeightSource() {
+  return std::make_unique<Qwen4moeWeightSource>();
 }
 
-}  // namespace gufo::ext::q435b
+}  // namespace gufo::ext::qwen4moe

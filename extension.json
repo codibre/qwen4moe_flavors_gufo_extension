@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "name": "q435b_flavors",
+  "name": "qwen4moe_flavors",
   "version": "0.1.0",
   "api_version": ">= 0.3.67",
-  "entry": "q435b_flavors_register",
-  "registration_target": "gufo_q435b_flavors",
+  "entry": "qwen4moe_flavors_register",
+  "registration_target": "gufo_qwen4moe_flavors",
   "depends": [
     "qwen4_35b_a3b"
   ],
@@ -13,25 +13,32 @@
   ],
   "providers": [
     {
-      "id": "q435b-flavors",
+      "id": "qwen4moe-flavors",
       "capability": "text_generation",
       "keys": [
-        "gguf:qwen4exp-q435b"
+        "gguf:qwen4exp-qwen4moe"
       ],
       "model_ids": [
-        "q435b-flavors"
+        "qwen4moe-flavors"
       ],
-      "speculative": [],
-      "target": "gufo_q435b_flavors_hip",
-      "entry": "q435b_flavors_provider_register"
+      "speculative": [
+        "mtp"
+      ],
+      "target": "gufo_qwen4moe_flavors_hip",
+      "entry": "qwen4moe_flavors_provider_register",
+      "serving": {
+        "draft_options": {
+          "mtp": "--mtp-model"
+        }
+      }
     }
   ],
   "options": [],
   "targets": {
-    "gufo_q435b_flavors": {
+    "gufo_qwen4moe_flavors": {
       "requires": []
     },
-    "gufo_q435b_flavors_hip": {
+    "gufo_qwen4moe_flavors_hip": {
       "requires": [
         "hip"
       ]

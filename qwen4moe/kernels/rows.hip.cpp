@@ -1,9 +1,9 @@
-#include "q435b/kernels/rows.hpp"
+#include "qwen4moe/kernels/rows.hpp"
 
 #include <cstdio>
 #include <cstdlib>
 
-namespace gufo::ext::q435b::wmma {
+namespace gufo::ext::qwen4moe::wmma {
 
 namespace {
 
@@ -103,7 +103,7 @@ void DecodeRoutes(const std::int32_t* ids, std::uint32_t* counts,
                   std::int32_t* rows_token, std::int32_t* rows_slot,
                   std::uint32_t slots, std::uint32_t k,
                   std::uint32_t n_experts, hipStream_t stream) {
-  static const bool route_dbg = std::getenv("Q435B_ROUTE_DBG") != nullptr;
+  static const bool route_dbg = std::getenv("QWEN4MOE_ROUTE_DBG") != nullptr;
   static std::uint32_t* dbg = nullptr;
   if (route_dbg && dbg == nullptr)
     (void)hipMalloc(&dbg, 8 * sizeof(std::uint32_t));
@@ -122,7 +122,7 @@ void DecodeRoutes(const std::int32_t* ids, std::uint32_t* counts,
     // witness readback can never describe a captured call, so args are all
     // we get. Cheap and capture-safe.
     std::fprintf(stderr,
-                 "[q435b-route] ARGS(capturing) slots=%u k=%u E=%u tok=%p "
+                 "[qwen4moe-route] ARGS(capturing) slots=%u k=%u E=%u tok=%p "
                  "slot=%p ids=%p bnd=%p\n",
                  slots, k, n_experts, static_cast<void*>(rows_token),
                  static_cast<void*>(rows_slot),
@@ -134,7 +134,7 @@ void DecodeRoutes(const std::int32_t* ids, std::uint32_t* counts,
     // Fat geometry (only verify/draft passes get this big) inside a capture:
     // args-only print, witness buffer must stay untouched.
     std::fprintf(stderr,
-                 "[q435b-route] FAT-ARGS(capturing) slots=%u k=%u E=%u "
+                 "[qwen4moe-route] FAT-ARGS(capturing) slots=%u k=%u E=%u "
                  "tok=%p slot=%p ids=%p\n",
                  slots, k, n_experts, static_cast<void*>(rows_token),
                  static_cast<void*>(rows_slot),
@@ -153,7 +153,7 @@ void DecodeRoutes(const std::int32_t* ids, std::uint32_t* counts,
         (calls < 24 || h[1] != 0u || h[2] >= 1000u || h[3] >= 49000u ||
          (calls & 511u) == 0u)) {
       std::fprintf(stderr,
-                   "[q435b-route] slot=%p tok=%p cnt=%p bnd=%p cur=%p ids=%p "
+                   "[qwen4moe-route] slot=%p tok=%p cnt=%p bnd=%p cur=%p ids=%p "
                    "slots=%u k=%u E=%u max_id=%u bad_ids=%u pad_total=%u "
                    "max_at=%u scatter=%u pad_writes=%u\n",
                    static_cast<void*>(rows_slot),
@@ -168,4 +168,4 @@ void DecodeRoutes(const std::int32_t* ids, std::uint32_t* counts,
   }
 }
 
-}  // namespace gufo::ext::q435b::wmma
+}  // namespace gufo::ext::qwen4moe::wmma

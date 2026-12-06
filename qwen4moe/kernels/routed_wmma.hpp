@@ -1,5 +1,5 @@
-#ifndef GUFO_EXT_Q435B_KERNELS_ROUTED_WMMA_HPP_
-#define GUFO_EXT_Q435B_KERNELS_ROUTED_WMMA_HPP_
+#ifndef GUFO_EXT_QWEN4MOE_KERNELS_ROUTED_WMMA_HPP_
+#define GUFO_EXT_QWEN4MOE_KERNELS_ROUTED_WMMA_HPP_
 
 // The routed F16 WMMA GEMMs over the flavor codebook encodings, ported
 // kernel for kernel from the standalone Flash-Next fork: the weights stay
@@ -12,7 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace gufo::ext::q435b::wmma {
+namespace gufo::ext::qwen4moe::wmma {
 
 /// The weight encodings these GEMMs run. The values are the core GgmlType
 /// numbers, so a FlavorState type casts straight in.
@@ -85,6 +85,6 @@ bool RoutedF16Gemm(const void* w, WeightType type, const __half* x,
                    const float* swiglu_gate, float* out, __half* out_half,
                    std::size_t m, std::size_t k, hipStream_t stream);
 
-}  // namespace gufo::ext::q435b::wmma
+}  // namespace gufo::ext::qwen4moe::wmma
 
-#endif  // GUFO_EXT_Q435B_KERNELS_ROUTED_WMMA_HPP_
+#endif  // GUFO_EXT_QWEN4MOE_KERNELS_ROUTED_WMMA_HPP_

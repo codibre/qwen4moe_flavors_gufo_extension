@@ -14,7 +14,7 @@ Seams verified against gufo `main@ea6831f`. Template throughout: the store's
 adapted from flash_next (2560-wide, own engine dir) to the shared
 `qwen4exp` engine + `qwen4_35b_a3b` model layer.
 
-## 1. `q435b/binder.{hpp,cpp}` — flavor trunk binding
+## 1. `qwen4moe/binder.{hpp,cpp}` — flavor trunk binding
 
 Base: `ModelWeights::Bind` in `src/families/qwen/qwen4exp_model/weights.cpp`
 (the sibling's binder is "the runtime's own binder with exactly two
@@ -46,11 +46,11 @@ extensions" — same philosophy). Extensions:
   the host's `{Q8_0,Q6_K,BF16,F16,F32}`).
 - Shard layout/locations: keep the runtime's ( GGUF reader handles shards).
 
-## 2. `q435b/weight_source.{hpp,cpp}` — WeightSource implementation
+## 2. `qwen4moe/weight_source.{hpp,cpp}` — WeightSource implementation
 
 Implements `ext::qwen::qwen4exp::WeightSource`
 (`src/families/qwen/qwen4exp_engine/weight_source.hpp`): `Probe`
-(`IsQ435bFlavorArtifact`), `Open` (trunk via shards, `allow_unsized_tensors`
+(`IsQwen4moeFlavorArtifact`), `Open` (trunk via shards, `allow_unsized_tensors`
 as the serving backend does), `BindTrunk` (§1), `BindMtp`, `Tokenizer`
 (`QwenTokenizer` from the runtime), `Ngram` (`OpenEncoded` + Q4_0/Q4_1
 decoders), `Regions` (GGUF mapped regions), `Upload` (IQ expert tensors:
@@ -61,7 +61,7 @@ stages run them), `Identity`/`DraftIdentity` (gguf-sha256 scheme),
 `NativeContextLength`, `MtpPath` (artifact carries its own draft block →
 return `model_path`), `ModelName`.
 
-## 3. `q435b/stages.{hpp,cpp}` + `q435b/kernels/routed_iq.hip.cpp` — IQ execution
+## 3. `qwen4moe/stages.{hpp,cpp}` + `qwen4moe/kernels/routed_iq.hip.cpp` — IQ execution
 
 The only genuinely new GPU work. `ext::qwen::qwen4exp::Stages` override for
 the MoE path: when `format_state != nullptr`, the executor routes through
@@ -86,10 +86,10 @@ Note: the runtime's own MMQ adapter refuses IQ at BOTH tiers
 vendored llama.cpp MMQ has IQ tile layouts — hence module-owned kernels
 rather than host entry points.
 
-## 4. `q435b/provider.cpp` + `extension.cpp` — registration
+## 4. `qwen4moe/provider.cpp` + `extension.cpp` — registration
 
-Mirror the sibling: `q435b_flavors_register` (entry), provider register with
-key `gguf:qwen4exp-q435b`, `create()` →
+Mirror the sibling: `qwen4moe_flavors_register` (entry), provider register with
+key `gguf:qwen4exp-qwen4moe`, `create()` →
 `CreateQwen4expTextRunner(Traits(), rocm::Ops(), options, stages, weights,
 error)` via the injection overload
 (`src/families/qwen/qwen4exp_engine/runner.hpp:65`). `speculative: []` in

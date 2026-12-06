@@ -1,10 +1,10 @@
-#ifndef GUFO_EXT_Q435B_WEIGHT_SOURCE_HPP_
-#define GUFO_EXT_Q435B_WEIGHT_SOURCE_HPP_
+#ifndef GUFO_EXT_QWEN4MOE_WEIGHT_SOURCE_HPP_
+#define GUFO_EXT_QWEN4MOE_WEIGHT_SOURCE_HPP_
 
 // The flavor weight source: an AtomicChat imatrix-ladder GGUF opened through the
 // runtime's container services with `allow_unsized_tensors`, so the reader
 // admits the flavor tensor types instead of sizing them; bound by
-// q435b/binder; and uploaded with the runtime's region copy. Two hooks carry
+// qwen4moe/binder; and uploaded with the runtime's region copy. Two hooks carry
 // what the runtime's own source cannot serve: a Q4_0/Q4_1 PLE table reaches
 // NgramTable through a row decoder (OpenEncoded), and the expert trio of a
 // flavor checkpoint lands verbatim as blocks with its FlavorState attached.
@@ -17,9 +17,9 @@
 #include <src/models/qwen4_35b_a3b/weight_source.hpp>
 #include <gufo/ext/gguf_reader.hpp>
 
-#include "q435b/binder.hpp"
+#include "qwen4moe/binder.hpp"
 
-namespace gufo::ext::q435b {
+namespace gufo::ext::qwen4moe {
 
 namespace fn = ::gufo::ext::qwen::qwen4;
 using fn::ModelWeights;
@@ -41,7 +41,7 @@ using fn::UploadHint;
 [[nodiscard]] bool IsFlavorArtifact(const std::string& path,
                                     std::string* error);
 
-class Q435bWeightSource final : public fn::WeightSource {
+class Qwen4moeWeightSource final : public fn::WeightSource {
 public:
   [[nodiscard]] bool Probe(const std::string& model_path) const override;
 
@@ -69,6 +69,12 @@ public:
 
   [[nodiscard]] std::string DraftIdentity() const override;
 
+  /// A checkpoint carrying its own draft block returns `model_path`; a
+  /// configured `requested` sidecar wins; artifacts without an embedded
+  /// nextn block report "" (the runner then requires --mtp-model).
+  [[nodiscard]] std::string MtpPath(const std::string& model_path,
+                                    const std::string& requested) const override;
+
   [[nodiscard]] std::uint32_t NativeContextLength(
       const std::string& model_path) const override;
 
@@ -81,8 +87,8 @@ private:
   FlavorStates mtp_states_;
 };
 
-[[nodiscard]] std::unique_ptr<fn::WeightSource> CreateQ435bWeightSource();
+[[nodiscard]] std::unique_ptr<fn::WeightSource> CreateQwen4moeWeightSource();
 
-}  // namespace gufo::ext::q435b
+}  // namespace gufo::ext::qwen4moe
 
-#endif  // GUFO_EXT_Q435B_WEIGHT_SOURCE_HPP_
+#endif  // GUFO_EXT_QWEN4MOE_WEIGHT_SOURCE_HPP_

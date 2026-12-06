@@ -15,23 +15,23 @@
 #include <utility>
 #include <vector>
 
-#include <gufo/ext/generated/q435b_flavors_constants.hpp>
+#include <gufo/ext/generated/qwen4moe_flavors_constants.hpp>
 #include <gufo/ext/registry.hpp>
 #include <gufo/ext/text.hpp>
 
 #include "src/models/qwen4_35b_a3b/runner.hpp"
 
-#include "q435b/probe.hpp"
-#include "q435b/stages.hpp"
-#include "q435b/weight_source.hpp"
+#include "qwen4moe/probe.hpp"
+#include "qwen4moe/stages.hpp"
+#include "qwen4moe/weight_source.hpp"
 
 namespace {
 
-namespace q435b = gufo::ext::q435b;
-namespace generated = gufo::ext::generated::extension_q435b_flavors;
+namespace qwen4moe = gufo::ext::qwen4moe;
+namespace generated = gufo::ext::generated::extension_qwen4moe_flavors;
 
 bool ProbeReader(const gufo::core::GgufReader& reader) {
-  return q435b::IsQ435bFlavorGguf(reader);
+  return qwen4moe::IsQwen4moeFlavorGguf(reader);
 }
 
 /// A Qwen4-35B-A3B flavor directory (or shard): any `*.gguf` it contains
@@ -41,7 +41,7 @@ bool Probe(std::string_view model_root) {
     const std::filesystem::path root(model_root);
     if (std::filesystem::is_regular_file(root)) {
       std::string error;
-      return q435b::IsQ435bFlavorArtifact(root.string(), &error);
+      return qwen4moe::IsQwen4moeFlavorArtifact(root.string(), &error);
     }
     std::vector<std::filesystem::path> shards;
     for (const auto& entry : std::filesystem::directory_iterator(root)) {
@@ -52,7 +52,7 @@ bool Probe(std::string_view model_root) {
     std::sort(shards.begin(), shards.end());
     for (const auto& shard : shards) {
       std::string error;
-      if (q435b::IsQ435bFlavorArtifact(shard.string(), &error)) {
+      if (qwen4moe::IsQwen4moeFlavorArtifact(shard.string(), &error)) {
         return true;
       }
     }
@@ -65,7 +65,7 @@ bool Probe(std::string_view model_root) {
 std::shared_ptr<gufo::ext::TextModelRunner> Create(
     const gufo::ext::TextRunnerOptions& options, std::string* error) {
   std::string stages_error;
-  auto stages = q435b::CreateQ435bStages(&stages_error);
+  auto stages = qwen4moe::CreateQwen4moeStages(&stages_error);
   if (stages == nullptr) {
     if (error != nullptr) {
       *error = stages_error;
@@ -73,18 +73,18 @@ std::shared_ptr<gufo::ext::TextModelRunner> Create(
     return nullptr;
   }
   return ::gufo::models::qwen4_35b_a3b::CreateQwen4TextRunner(
-      options, std::move(stages), q435b::CreateQ435bWeightSource(), error);
+      options, std::move(stages), qwen4moe::CreateQwen4moeWeightSource(), error);
 }
 
 }  // namespace
 
-void q435b_flavors_provider_register(gufo::ext::Registry& registry) {
+void qwen4moe_flavors_provider_register(gufo::ext::Registry& registry) {
   // Diagnostic witness (module-load diagnostics reference): registration
   // failures surface only as a swallowed stderr warning through the router
   // relay, so the entry/exit and the probe pointer's dladdr resolution land
   // in an append-only file. Remove or gate before the release build.
   auto diag = [](const std::string& line) {
-    if (std::FILE* f = std::fopen("/tmp/q435b-module.log", "a")) {
+    if (std::FILE* f = std::fopen("/tmp/qwen4moe-module.log", "a")) {
       std::fprintf(f, "[register %d] %s\n", static_cast<int>(::getpid()),
                    line.c_str());
       std::fclose(f);
@@ -97,18 +97,22 @@ void q435b_flavors_provider_register(gufo::ext::Registry& registry) {
     diag(std::string("probe_gguf ptr resolves in: ") + info.dli_fname);
   }
   gufo::ext::TextProvider text;
-  text.id = generated::kProvider_q435b_flavors.id;
+  text.id = generated::kProvider_qwen4moe_flavors.id;
   text.probe = &Probe;
   text.probe_gguf = &ProbeReader;
   text.create = &Create;
   // The IQ ladder's codebook tensors may be types storage core cannot
   // size; this provider reads them itself.
   text.accepts_unsized_tensors = true;
-  // v1 declares no speculative defaults (the manifest carries speculative
-  // []). MTP for the artifacts whose draft block binds (IQ3_S/IQ4_XS ship
-  // Q8_0 nextn) lands with the binder extension — see TODO.md.
+  // MTP: mirror the in-tree provider's draft defaults (max 7 / min 1).
+  // With no --mtp-model configured the draft block binds from the
+  // artifact's own nextn tensors (WeightSource::MtpPath returns the model
+  // path for artifacts declaring nextn_predict_layers >= 1).
+  text.speculative_defaults = {{.backend = "mtp",
+                                .max_draft_tokens = 7,
+                                .min_draft_tokens = 1}};
   try {
-    registry.AddProvider(generated::kProvider_q435b_flavors);
+    registry.AddProvider(generated::kProvider_qwen4moe_flavors);
     registry.AddTextProvider(std::move(text));
     diag("registered ok");
   } catch (const std::exception& error) {

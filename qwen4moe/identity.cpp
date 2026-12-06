@@ -1,4 +1,4 @@
-#include "q435b/identity.hpp"
+#include "qwen4moe/identity.hpp"
 
 #include <gufo/ext/sha256.hpp>
 
@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string>
 
-namespace gufo::ext::q435b {
+namespace gufo::ext::qwen4moe {
 namespace {
 
 void HashBytes(crypto::Sha256Hasher& hash, const void* data,
@@ -20,9 +20,9 @@ void HashString(crypto::Sha256Hasher& hash, std::string_view value) {
 
 }  // namespace
 
-std::string Q435bIdentityHex(const core::GgufReader& reader) {
+std::string Qwen4moeIdentityHex(const core::GgufReader& reader) {
   crypto::Sha256Hasher hash;
-  HashString(hash, "q435b-coder-identity-v1");
+  HashString(hash, "qwen4moe-coder-identity-v1");
   for (const auto& region : reader.GetMappedRegions()) {
     HashString(hash, ":" + std::to_string(region.size) + ":");
     if (region.data != nullptr) {
@@ -52,4 +52,4 @@ std::string Q435bIdentityHex(const core::GgufReader& reader) {
   return hash.FinishHex();
 }
 
-}  // namespace gufo::ext::q435b
+}  // namespace gufo::ext::qwen4moe

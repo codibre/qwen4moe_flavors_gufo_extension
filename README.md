@@ -1,4 +1,4 @@
-# q435b_flavors — AtomicChat Qwen4-35B-A3B-Uncensored imatrix ladder for gufo
+# qwen4moe_flavors — AtomicChat Qwen4-35B-A3B-Uncensored imatrix ladder for gufo
 
 A gufo extension **module** that serves the [AtomicChat
 Qwen4-35B-A3B-Uncensored-GGUF](https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF)
@@ -18,7 +18,7 @@ runtime, which refuses them by design.
 ## Verdict matrix (verified 2026-12-05)
 
 Method: HTTP-Range GGUF header probes of every published weight file
-(`~/.hermes/cache/scratch/probe-q435b/`, per-file histograms in
+(`~/.hermes/cache/scratch/probe-qwen4moe/`, per-file histograms in
 [docs/FLAVORS.md](docs/FLAVORS.md)) against the exact gates read from
 gufo `main@ea6831f`:
 
@@ -146,11 +146,11 @@ and the factory gains `Traits(), rocm::Ops()` parameters.
 ## Layout
 
 ```
-extension.json          manifest (depends qwen4_35b_a3b; provider q435b-flavors)
+extension.json          manifest (depends qwen4_35b_a3b; provider qwen4moe-flavors)
 extension.cmake         host-dependent targets (full intended source list)
 scripts/build.sh        guarded module build + install
-q435b/format.hpp        flavor geometry (verified block sizes) + FlavorState
-q435b/probe.{hpp,cpp}   claim predicate (complete)
+qwen4moe/format.hpp        flavor geometry (verified block sizes) + FlavorState
+qwen4moe/probe.{hpp,cpp}   claim predicate (complete)
 docs/FLAVORS.md         per-file probe evidence + gate citations
 TODO.md                 implementation plan, file by file
 ```

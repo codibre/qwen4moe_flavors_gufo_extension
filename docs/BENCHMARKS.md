@@ -39,3 +39,38 @@ so all five passes measured 78.1% of target and were rejected by the
 size validator (the measurements themselves were valid full prefills).
 Fixed by calibrating from every measurement plus an explicit pre-curve
 calibration request.
+
+## MTP curve — AD-IQ4_XS via qwen4moe_flavors, embedded nextn (2026-12-06)
+
+Same slot/harness with `--speculative mtp` and NO `--mtp-model`: the
+draft block binds from the artifact's own `blk.40.nextn.*` tensors
+(Q8_0, host-standard formats — `MtpPath` returns the model path for
+artifacts declaring `nextn_predict_layers >= 1`, the runner marks it
+`own_draft`, exactly the mode the intermediate3 slot uses). Slot
+`qwen4moe_test`, context 135168, RAM cache off, no disk cache.
+Raw records: `docs/qwen4moe-prefill-bench-mtp-20261206.jsonl`.
+
+| target | prompt_tokens | prefill t/s | decode t/s | wall s | draft acc/tok |
+|-------:|--------------:|------------:|-----------:|-------:|--------------:|
+|  8,192 |         7,936 |     1,942.7 |       59.5 |    4.2 |           2/3 |
+| 16,384 |        16,335 |     1,925.4 |       57.4 |    8.6 |           2/3 |
+| 32,768 |        32,715 |     1,915.5 |       61.1 |   17.2 |           2/3 |
+| 65,536 |        65,475 |     1,850.8 |       63.0 |   35.5 |           2/2 |
+| 131,072 |       131,022 |     1,748.5 |       61.8 |   75.0 |           2/2 |
+
+Against the no-MTP curve (same artifact, same harness, previous day):
+
+- **Decode +43–57%** (40 → 57–63 t/s) — speculative drafting engages.
+  Tiny 4-token passes make the per-pass draft counts (2/3, 2/2) a weak
+  sample; a 32-token smoke measured 9/19 accepted (~47%).
+- **Prefill −0.2% to −5.8%** (speculative session mode changes the
+  wide-copy verification layout); 128k still prefills in 75 s.
+- The first run's 8k pass carried a 291.5 s wall from router queueing
+  (agent status traffic ping-ponging the swap mid-pass); prefill/decode
+  numbers were unaffected. The 8k row above is a clean quiet-window
+  re-run; the other four rows were uncontended.
+
+Identity note: the project was renamed q435b_flavors →
+qwen4moe_flavors (repo `codibre/qwen4moe_flavors_gufo_extension`)
+before this release; the no-MTP table above predates the rename and
+was measured with the same tree modulo identity tokens.

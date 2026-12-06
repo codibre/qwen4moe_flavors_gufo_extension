@@ -5,11 +5,13 @@
 // storage core cannot size every one of them, so the provider declares
 // accepts_unsized_tensors and opens those files itself.
 #include <algorithm>
+#include <dlfcn.h>
 #include <exception>
 #include <filesystem>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <unistd.h>
 #include <utility>
 #include <vector>
 
@@ -77,6 +79,23 @@ std::shared_ptr<gufo::ext::TextModelRunner> Create(
 }  // namespace
 
 void q435b_flavors_provider_register(gufo::ext::Registry& registry) {
+  // Diagnostic witness (module-load diagnostics reference): registration
+  // failures surface only as a swallowed stderr warning through the router
+  // relay, so the entry/exit and the probe pointer's dladdr resolution land
+  // in an append-only file. Remove or gate before the release build.
+  auto diag = [](const std::string& line) {
+    if (std::FILE* f = std::fopen("/tmp/q435b-module.log", "a")) {
+      std::fprintf(f, "[register %d] %s\n", static_cast<int>(::getpid()),
+                   line.c_str());
+      std::fclose(f);
+    }
+  };
+  diag("provider_register entered");
+  Dl_info info {};
+  if (dladdr(reinterpret_cast<const void*>(&ProbeReader), &info) != 0 &&
+      info.dli_fname != nullptr) {
+    diag(std::string("probe_gguf ptr resolves in: ") + info.dli_fname);
+  }
   gufo::ext::TextProvider text;
   text.id = generated::kProvider_q435b_flavors.id;
   text.probe = &Probe;
@@ -88,6 +107,12 @@ void q435b_flavors_provider_register(gufo::ext::Registry& registry) {
   // v1 declares no speculative defaults (the manifest carries speculative
   // []). MTP for the artifacts whose draft block binds (IQ3_S/IQ4_XS ship
   // Q8_0 nextn) lands with the binder extension — see TODO.md.
-  registry.AddProvider(generated::kProvider_q435b_flavors);
-  registry.AddTextProvider(std::move(text));
+  try {
+    registry.AddProvider(generated::kProvider_q435b_flavors);
+    registry.AddTextProvider(std::move(text));
+    diag("registered ok");
+  } catch (const std::exception& error) {
+    diag(std::string("register threw: ") + error.what());
+    throw;
+  }
 }

@@ -5,9 +5,9 @@
 
 #include <gufo/ext/experimental/ggml_dequant.hpp>
 
-#include <src/models/qwen4_35b_a3b/config.hpp>
-#include <src/models/qwen4_35b_a3b/ngram.hpp>
-#include <src/models/qwen4_35b_a3b/weights.hpp>
+#include <src/families/qwen/qwen4exp_model/config.hpp>
+#include <src/families/qwen/qwen4exp_model/ngram.hpp>
+#include <src/families/qwen/qwen4exp_model/weights.hpp>
 #include <gufo/ext/families/qwen/text/tokenizer.hpp>
 
 #include "qwen4moe/format.hpp"
@@ -19,7 +19,7 @@ namespace gufo::ext::qwen4moe {
 namespace {
 
 using core::GgmlType;
-using models::qwen4_35b_a3b::Config;
+using models::qwen4exp::Config;
 
 /// Read past the end of every device tensor by the vectorized loads.
 constexpr std::size_t kTailMargin = 4096;

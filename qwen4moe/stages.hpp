@@ -13,13 +13,13 @@
 #include <memory>
 #include <string>
 
-#include <src/models/qwen4_35b_a3b/stages.hpp>
+#include <src/families/qwen/qwen4exp_engine/stages.hpp>
 
 namespace gufo::ext::qwen4moe {
 
 /// Stages for a pruned ("flavor") artifact: defaults everywhere, the WMMA
 /// flavor MoE on the layers that need it.
-[[nodiscard]] std::unique_ptr<::gufo::ext::qwen::qwen4::Stages>
+[[nodiscard]] std::unique_ptr<::gufo::ext::qwen::qwen4exp::Stages>
 CreateQwen4moeStages(std::string* error);
 
 }  // namespace gufo::ext::qwen4moe

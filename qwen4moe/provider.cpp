@@ -19,7 +19,9 @@
 #include <gufo/ext/registry.hpp>
 #include <gufo/ext/text.hpp>
 
-#include "src/models/qwen4_35b_a3b/runner.hpp"
+#include "src/families/qwen/qwen4exp_engine/runner.hpp"
+#include "src/models/qwen4_35b_a3b/kernels/rocm/model_ops.hpp"
+#include "src/models/qwen4_35b_a3b/traits.hpp"
 
 #include "qwen4moe/probe.hpp"
 #include "qwen4moe/stages.hpp"
@@ -72,7 +74,9 @@ std::shared_ptr<gufo::ext::TextModelRunner> Create(
     }
     return nullptr;
   }
-  return ::gufo::models::qwen4_35b_a3b::CreateQwen4TextRunner(
+  return ::gufo::models::qwen4exp::CreateQwen4expTextRunner(
+      ::gufo::models::qwen4_35b_a3b::Traits(),
+      ::gufo::models::qwen4_35b_a3b::rocm::Ops(),
       options, std::move(stages), qwen4moe::CreateQwen4moeWeightSource(), error);
 }
 
@@ -82,8 +86,12 @@ void qwen4moe_flavors_provider_register(gufo::ext::Registry& registry) {
   // Diagnostic witness (module-load diagnostics reference): registration
   // failures surface only as a swallowed stderr warning through the router
   // relay, so the entry/exit and the probe pointer's dladdr resolution land
-  // in an append-only file. Remove or gate before the release build.
+  // in an append-only file. Gated behind GUFO_QWEN4MOE_DIAG so release
+  // loads stay silent; set it to capture the witness.
   auto diag = [](const std::string& line) {
+    if (::getenv("GUFO_QWEN4MOE_DIAG") == nullptr) {
+      return;
+    }
     if (std::FILE* f = std::fopen("/tmp/qwen4moe-module.log", "a")) {
       std::fprintf(f, "[register %d] %s\n", static_cast<int>(::getpid()),
                    line.c_str());

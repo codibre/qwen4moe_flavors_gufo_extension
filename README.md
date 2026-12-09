@@ -9,13 +9,17 @@ runtime, which refuses them by design.
 > PROVEN.** The full module is written: claim probe, flavor binder, weight
 > source (OpenEncoded PLE decoders), MoE stage override and the routed IQ
 > WMMA kernels — ported from the proven `qwen38_flash_next_flavors` 0.3.0
-> seams and adapted to the host model layer. **Era pinning (see below):
-> the sources target `c88477e`, the era the installed gufo binary was built
-> from.** AD-IQ4_XS (**Uncensored** repo) was served end-to-end through
-> llama-swap on 2026-12-05 and re-run with embedded-nextn MTP on 2026-12-06
-> — curves in [docs/BENCHMARKS.md](docs/BENCHMARKS.md). Every other cell is
-> header/gate analysis only: "not tested" means exactly that. Base-repo
-> compatibility (probed 2026-12-06) is documented below the matrix.
+> seams and adapted to the host model layer. **Era (see below): 0.1.0
+> targets `c88477e` (pre-refactor gufo, v0.40.0 and earlier); 0.2.0
+> re-targets the shared-engine era (gufo v0.41.0+, issue #1) — built,
+> linked and dlopen-verified against a v0.41.0-era host (Extension API
+> 0.3.76, provider `available`); no run cell yet on the new era.**
+> AD-IQ4_XS (**Uncensored** repo) was served end-to-end through llama-swap
+> on 2026-12-05 and re-run with embedded-nextn MTP on 2026-12-06 — curves
+> in [docs/BENCHMARKS.md](docs/BENCHMARKS.md), on the 0.1.0 era. Every
+> other cell is header/gate analysis only: "not tested" means exactly
+> that. Base-repo compatibility (probed 2026-12-06) is documented below
+> the matrix.
 
 ## Verdict matrix (verified 2026-12-05)
 
@@ -186,19 +190,35 @@ rebuild after every gufo update (`gufo extension update`).
 
 ### Era pinning
 
-The installed binary (`build/release/gufo`, built 2026-12-04) predates the
-shared-engine refactor (#1628, in `main` after `c88477e`): its exported
-surface is the per-model era — `gufo::models::qwen4_35b_a3b::{Config,
-ModelWeights, NgramTable, …}`, `gufo::ext::qwen::qwen4::{Stages,
-WeightSource, DefaultStages}` and
-`CreateQwen4TextRunner(options, stages, weights, error)`. A module is
-loaded by the binary that serves it, so the sources are pinned to a
-`c88477e` worktree (`GUFO_CHECKOUT`). When gufo is rebuilt from `main`,
-re-port mechanically — the seams were verified near-identical across the
-refactor (the old and new binder `weights.cpp` differ by 0 semantic lines
-after namespace normalization): namespaces `ext::qwen::qwen4` →
-`qwen4exp`, `models::qwen4_35b_a3b` → `models::qwen4exp`, include paths,
-and the factory gains `Traits(), rocm::Ops()` parameters.
+A module is loaded by the binary that serves it, and its identity stamp
+pins it to that build: **0.2.0 targets the shared-engine era** — gufo
+v0.41.0 and later (refactor #1628, which moved the model layer into
+`src/families/qwen/qwen4exp_{engine,model,kernels,mmq}`). The sources use
+`gufo::ext::qwen::qwen4exp::{Stages, WeightSource, …}`,
+`gufo::models::qwen4exp::{Config, ModelWeights, NgramTable, …}` and
+`CreateQwen4expTextRunner(Traits(), rocm::Ops(), options, stages, weights,
+error)`; the per-model adapters stay at `gufo::models::qwen4_35b_a3b`
+(`traits.hpp`, `kernels/rocm/model_ops.hpp` — still exported by the host).
+
+**Pre-refactor gufo (v0.40.0 and earlier, Extension API 0.3.67) needs
+0.1.0** — its sources are pinned to the `c88477e` era (per-model exports,
+`CreateQwen4TextRunner`). The registry `api_version` floor (`>= 0.3.67`)
+admits both eras — the schema cannot express an upper bound (tracked
+upstream: gufo-org/gufo-extension#56) — so `extension.cmake` carries a
+configure-time era probe: a checkout without
+`src/families/qwen/qwen4exp_engine/stages.hpp` fails configure immediately
+with the refusal and the 0.1.0 pointer, instead of compiling for minutes
+into missing-header failures (issue #1).
+
+The re-port was mechanical, and is recorded here for the next era bump:
+namespaces `ext::qwen::qwen4` → `qwen4exp`, `models::qwen4_35b_a3b` →
+`models::qwen4exp`, include paths `src/models/qwen4_35b_a3b/*` →
+`src/families/qwen/qwen4exp_{engine,model}/*`, and the runner factory gains
+`Traits(), rocm::Ops()` parameters. The seams were verified near-identical
+across #1628 (the old and new binder `weights.cpp` differ by 0 semantic
+lines after namespace normalization); the new `Stages` hooks
+(`kNoDecodeGraphs`, `kNoDecodeOverlap`, `kReduceOutputs`) are additive —
+this module does not use them.
 
 ## Serving plan (heretic)
 

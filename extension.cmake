@@ -25,6 +25,22 @@ if(NOT GUFO_CHECKOUT OR NOT EXISTS "${GUFO_CHECKOUT}/CMakeLists.txt")
     "(the SDK stand-in for the host export carries no include dirs)")
 endif()
 
+# Era gate (issue #1): 0.2.0 targets the shared-engine era of gufo
+# (refactor #1628, v0.41.0+). A pre-refactor checkout (v0.40.0 and earlier)
+# has no src/families/qwen/qwen4exp_* tree; refuse at configure time instead
+# of compiling for minutes into missing-header failures. The registry
+# schema cannot declare an upper api_version bound (gufo-org/gufo-extension
+# #56), so this configure-time probe is the fast, explicit refusal.
+if(NOT EXISTS "${GUFO_CHECKOUT}/src/families/qwen/qwen4exp_engine/stages.hpp")
+  message(FATAL_ERROR
+    "qwen4moe_flavors 0.2.0 targets the shared-engine era of gufo "
+    "(refactor #1628, v0.41.0 or later): GUFO_CHECKOUT '${GUFO_CHECKOUT}' "
+    "has no src/families/qwen/qwen4exp_engine/stages.hpp. Point it at the "
+    "gufo checkout the gufo binary was built from. For pre-refactor gufo "
+    "(v0.40.0 and earlier, Extension API 0.3.67) install qwen4moe_flavors "
+    "0.1.0 instead. See README \"Era pinning\".")
+endif()
+
 # Host code: the flavor claim + binding to the qwen4exp weight descriptors.
 gufo_extension_target(
   NAME gufo_qwen4moe_flavors

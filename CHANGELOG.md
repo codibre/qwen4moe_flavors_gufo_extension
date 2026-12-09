@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.0 — shared-engine era re-port (gufo v0.41.0+; issue #1)
+
+- **Re-port onto the post-refactor tree** (gufo #1628, released in
+  v0.41.0): the model layer moved from `src/models/qwen4_35b_a3b/` to
+  `src/families/qwen/qwen4exp_{engine,model,kernels,mmq}` and the
+  namespaces renamed (`ext::qwen::qwen4` → `qwen4exp`,
+  `models::qwen4_35b_a3b` → `models::qwen4exp`). Mechanical per the plan
+  in README "Era pinning": include paths, namespace references, and the
+  runner factory call gains `Traits(), rocm::Ops()` (the per-model
+  adapters at `src/models/qwen4_35b_a3b/{traits.hpp,kernels/rocm/model_ops.hpp}`
+  are unchanged and still exported by the host). No behavior change: same
+  claim surface, same bind lists, same kernels; GGUF metadata literals
+  untouched.
+- **Configure-time era gate** (issue #1): `extension.cmake` refuses a
+  pre-refactor `GUFO_CHECKOUT` immediately, with the refusal and a pointer
+  to 0.1.0 — instead of the registry's several-minute compile-then-fail on
+  v0.41.0+ hosts (the `api_version` schema cannot express an upper bound —
+  tracked upstream: gufo-org/gufo-extension#56). The manifest floor stays
+  `>= 0.3.67`.
+- **Registration diagnostic witness gated** behind `GUFO_QWEN4MOE_DIAG=1`
+  (was: append to /tmp on every load — the code's own "remove or gate
+  before the release build" marker).
+
 ## Docs — 2026-12-06 (post-0.1.0; no code change, release pin unchanged)
 
 - **Base-repo compatibility analysis**: probed all 28 published weight

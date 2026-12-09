@@ -9,7 +9,7 @@
 #include "qwen4moe/kernels/rows.hpp"
 #include "qwen4moe/kernels/routed_wmma.hpp"
 
-namespace fn = ::gufo::ext::qwen::qwen4;
+namespace fn = ::gufo::ext::qwen::qwen4exp;
 
 namespace gufo::ext::qwen4moe {
 #include <cstdio>

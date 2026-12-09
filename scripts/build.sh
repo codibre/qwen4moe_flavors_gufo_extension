@@ -31,8 +31,9 @@ GUFO=${GUFO:-gufo}
 export GUFO_SDK_DIR
 # The module builds against the gufo checkout: the SDK stand-in for the
 # host export carries no include dirs (see extension.cmake). The checkout
-# MUST be the era the GUFO binary was built from — for the currently
-# installed binary that is c88477e (pre shared-engine refactor).
+# MUST be the era the GUFO binary was built from — 0.2.0 targets the
+# shared-engine era (refactor #1628; gufo v0.41.0 or later). The default
+# checkout (main) carries it.
 GUFO_CHECKOUT=${GUFO_CHECKOUT:-$HOME/projects/personal/gufo}
 export GUFO_CHECKOUT
 

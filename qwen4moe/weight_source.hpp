@@ -14,14 +14,14 @@
 #include <span>
 #include <string>
 
-#include <src/models/qwen4_35b_a3b/weight_source.hpp>
+#include <src/families/qwen/qwen4exp_engine/weight_source.hpp>
 #include <gufo/ext/gguf_reader.hpp>
 
 #include "qwen4moe/binder.hpp"
 
 namespace gufo::ext::qwen4moe {
 
-namespace fn = ::gufo::ext::qwen::qwen4;
+namespace fn = ::gufo::ext::qwen::qwen4exp;
 using fn::ModelWeights;
 using fn::MtpWeights;
 using fn::NgramTable;

@@ -27,9 +27,9 @@ namespace gufo::ext::qwen4moe {
 namespace {
 
 using core::GgmlType;
-using models::qwen4_35b_a3b::HcMixer;
-using models::qwen4_35b_a3b::LayerWeights;
-using models::qwen4_35b_a3b::TensorRef;
+using models::qwen4exp::HcMixer;
+using models::qwen4exp::LayerWeights;
+using models::qwen4exp::TensorRef;
 
 /// The runtime's own format table (the private FormatOf of
 /// src/families/qwen/qwen4_model/weights.cpp), mirrored here, plus this
@@ -352,7 +352,7 @@ struct Binder {
         }
         l.ple_conv1d.data = states->KeepHost(std::move(widened));
         l.ple_conv1d.type = GgmlType::kF32;
-        l.ple_conv1d.shard = models::qwen4_35b_a3b::kHostShard;
+        l.ple_conv1d.shard = models::qwen4exp::kHostShard;
         l.ple_conv1d.file_offset = 0;
       }
     }

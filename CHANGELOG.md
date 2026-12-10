@@ -78,6 +78,18 @@ surface and scratch layout untouched. Debug paths preserved
 - **Vendored `scripts/gguf_range_probe.py`** — the evidence tooling behind
   the tables (the previous FLAVORS.md probe citations pointed at scratch
   paths that get pruned).
+- **Kernel-source correction for the ISTA gap inventory** (owner pointer,
+  2026-12-10): IQ1_S/IQ1_M/IQ2_XS/IQ2_XXS device-side vec-dot
+  implementations already exist in the gufo host's vendored tree
+  (`qwen4exp_mmq/vecdotq.hpp`); the real gap is dispatch/instantiation
+  (the host instantiates `mul_mat_q_case` for five types only). Proven
+  port source: the ds41 extension's mmq dispatch (github.com/
+  franzmoca/ds41-gufo-extension), which the sibling
+  qwen38_flash_next_flavors docs also name. TODO §7 + docs/FLAVORS.md
+  corrected; **no verdict moves** — nothing is instantiated or served
+  today, and the dense-attention + MTP Q4_K gaps are unaffected. Also
+  notes the SC117 repo sha moving `57285de7` → `79a1c6ec` (README-only;
+  weight sizes unchanged).
 
 ## Docs — 2026-12-06 (post-0.1.0; no code change, release pin unchanged)
 

@@ -20,6 +20,10 @@ namespace {
 /// [0]=max id (>=0 only), [1]=#ids >= n_experts, [2]=padded total,
 /// [3]=max `at` written by scatter/padding, [4]=scatter writes,
 /// [5]=padding writes.
+///
+/// No device printf in this kernel: it launches once per decode step and
+/// per-launch output floods the host journal (issue #3). Route geometry is
+/// reported host-side under QWEN4MOE_ROUTE_DBG instead.
 __global__ void DecodeRoutesKernel(const std::int32_t* __restrict__ ids,
                                    std::uint32_t* __restrict__ counts,
                                    std::int32_t* __restrict__ pad_bounds,
@@ -33,9 +37,6 @@ __global__ void DecodeRoutesKernel(const std::int32_t* __restrict__ ids,
     for (std::uint32_t i = threadIdx.x; i < 8; i += blockDim.x)
       dbg[i] = 0u;
   }
-  if (threadIdx.x == 0)
-    printf("[MOD-DECODE] tok=%p slot=%p slots=%u k=%u E=%u\n",
-           (void*)rows_token, (void*)rows_slot, slots, k, n_experts);
   for (std::uint32_t e = threadIdx.x; e < n_experts; e += blockDim.x) {
     counts[e] = 0u;
     cursors[e] = 0;
@@ -82,10 +83,6 @@ __global__ void DecodeRoutesKernel(const std::int32_t* __restrict__ ids,
     const std::uint32_t padded = (counts[e] + 15u) / 16u * 16u;
     for (std::uint32_t row = counts[e]; row < padded; ++row) {
       const std::int32_t at = pad_bounds[e] + row;
-      if (at == 123 && row == counts[e] && threadIdx.x == e)
-        printf("[PADW-MOD] e=%u tok=%p slot=%p bounds=%d cnt=%u slots=%u\n",
-               e, (void*)rows_token, (void*)rows_slot, pad_bounds[e],
-               counts[e], slots);
       rows_token[at] = -1;
       rows_slot[at] = -1;
       if (dbg != nullptr) {

@@ -150,10 +150,13 @@ at gufo `main@4b577b51`; the ISTA censuses cross-check 911/911 against the
 repo's own published per-tensor allocation files). Per-file evidence:
 [docs/FLAVORS.md](docs/FLAVORS.md).
 
-**Testing scope (read first): no file from either repo has been run.**
-Every verdict below is header/gate analysis. The only proven cell of this
-extension remains Uncensored AD-IQ4_XS (llama-swap, 2026-12-05/06); "not
-run" means exactly that.
+**Testing scope (read first): no ISTA file has been run. The SC117
+files were header/gate-analyzed at probe time; UD-IQ4_XS gained a 128k
+prefill run cell on 2026-12-10 (PROVEN — numbers in
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md)). Every other verdict below is
+analysis.** The only other proven cell of this extension remains
+Uncensored AD-IQ4_XS (llama-swap, 2026-12-05/06); "not run" means
+exactly that.
 
 ### SC117/Qwen4-35B-A3B-abliterated-UD-GGUF — nine tiers
 
@@ -166,7 +169,8 @@ residual-stream writes requantized back to their original types).
 | UD-Q4_K_XL | **in-tree native** | container-identical (911/911 name+shape+type, same sizes both shards) to this box's resident unsloth UD-Q4_K_XL — values differ, files not byte-identical; the SC117 file itself not run |
 | UD-Q6_K_XL · UD-Q8_K_XL | **in-tree native** | every type inside the in-tree bind lists and the execution whitelist at `4b577b51` (Q6_K experts: tiled `q6_K_moe_raw` + non-gated `moe_vec`; UD-Q8_K_XL's BF16 MTP experts and BF16 dense are named in the host's own upload code); not run |
 | UD-Q5_K_XL | **blocked upstream** | in-tree probe claims it (experts whitelisted); PLE **Q5_1** fails the host PLE binder — the TODO §5 patch would fix; the module never sees the file |
-| UD-IQ4_XS · UD-Q4_K_M | **this module — bindable incl. MTP** | IQ experts → module claims; the only gap was token_embd **Q5_K**, admitted bind-side (the device copy rides the host's existing `CopyAsQ8_0`; no module-side conversion — pending owner review against the as-stored rule); blk.40 = the resident-proven Q5_K MTP block; not run |
+| UD-IQ4_XS | **this module — PROVEN (2026-12-10)** | 128k cold prefill cell through llama-swap (`sc117_iq4xs`): **1,721.7 t/s** @ 131,048 prompt tokens, MTP draft 2/2, `cache_reuse=none`, nonce-echo content witness `finish_reason=stop` — the runtime proof of the token_embd **Q5_K** admission (bind-side; the device copy rides the host's existing `CopyAsQ8_0`, no module-side conversion — pending owner review against the as-stored rule). Harness + numbers: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
+| UD-Q4_K_M | **this module — bindable incl. MTP** | same token_embd Q5_K admission path as UD-IQ4_XS (proven on its sibling rung); not run |
 | UD-Q2_K_XL · UD-Q3_K_XL | **this module — trunk-bindable today** | every trunk type in the binder lists + kernel enum; **MTP blocked**: blk.40 is Q4_K and no host re-encode/dense decode path exists for it (TODO §1 correction) — serve without `--mtp-model`; not run |
 | UD-IQ2_XS | **this module — claimed; bind blocked** † | IQ2_XS×48 experts: binder list + kernel arms absent (the † caveat); blk.40 Q4_K too |
 

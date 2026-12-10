@@ -52,6 +52,17 @@
   Q5_K only and the dense kernels decode neither Q4_K nor Q5_K/Q6_K, so a
   Q4_K draft block would bind and then meet an undecodable device type.
   Tracked as an upstream re-encode / module dense-route item instead.
+- **First SC117 runtime cell — UD-IQ4_XS PROVEN** (2026-12-10): 128k cold
+  prefill through llama-swap (`sc117_iq4xs`, dec08 binary + this branch's
+  module in an isolated extension store): **1,721.7 t/s @ 131,048 prompt
+  tokens**, MTP draft 2/2, cold-load receipt, `cache_reuse=none`, and a
+  nonce-echo content witness ending `finish_reason=stop`. This is also
+  the runtime proof of the token_embd Q5_K admission above — UD-IQ4_XS
+  stores its embedding in Q5_K and cannot bind without it. Harness,
+  numbers and caveats: docs/BENCHMARKS.md; README/FLAVORS matrix rows
+  moved from "not run" to measured for that rung only. ISTA GSQ-RCO
+  tiers stay bind-blocked (TODO §7/§8) — downloaded and sha256-verified,
+  never served.
 - **Vendored `scripts/gguf_range_probe.py`** — the evidence tooling behind
   the tables (the previous FLAVORS.md probe citations pointed at scratch
   paths that get pruned).

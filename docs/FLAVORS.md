@@ -184,9 +184,12 @@ exact original per-layer GGML types; all nine shard-1 files carry the
 the PLE table alone), plus `mmproj-BF16.gguf` (host-handled vision
 projector, out of module scope) and a rank-2 LoRA (not a gufo serving
 path). Probed with the vendored range probe (`scripts/gguf_range_probe.py`,
-24 MiB windows, non-206 Range refused); gates re-read at gufo
+24 MiB windows, non-206 Range refused; no gufo binary involved). Gates re-read at gufo
 `main@4b577b51` (deltas vs `ea6831f`: see the note above). Repo sha
-`57285de7` (2026-12-09).
+`57285de7` (2026-12-09; the repo has since moved to `79a1c6ec`,
+2026-12-10 — a README-only note about a Windows file-lock case and an
+MTP-patch digest mismatch; weight file sizes re-verified unchanged
+against the HF listing).
 
 Shared metadata (all nine shard-1 headers): the full claim-gate block —
 arch `qwen4exp` / embd 2048 / block_count 41 / nextn 1 / expert_count 256
@@ -302,11 +305,25 @@ uniform 30-tensor Q4_K MTP block in all four tiers.
 
 1. **IQ2_XS / IQ2_XXS experts** — the known † gap: `format.hpp` geometry +
    claim predicate exist; the binder expert list, kernel `WeightType` and
-   the codebook arms do not. TODO §3 work (2–33 tensors/tier).
+   the codebook arms do not. TODO §3 work (2–33 tensors/tier). Kernel
+   source for this and gap 2: see the correction note in TODO §7 — the
+   host's vendored `vecdotq.hpp` already carries the device-side
+   implementations; ds41's mmq dispatch is the proven port source.
 2. **IQ1_S / IQ1_M experts** — no geometry, no claim entry, no binder
-   entry, no kernel: a new codebook family (llama.cpp's kgrid1024 /
-   kvalues_iq1s / kvalues_iq1m are not vendored here). 2–6 tensors per
-   tier, but each blocks its tier alone.
+   entry in this module or the host's qwen4exp lists; 2–6 tensors per
+   tier, but each blocks its tier alone. Correction 2026-12-10: the
+   device-side vec-dot implementations *do* exist in the host's vendored
+   tree (`qwen4exp_mmq/vecdotq.hpp` `vec_dot_iq1_s_q8_1` :1157 /
+   `vec_dot_iq1_m_q8_1` :1190, plus IQ2_XXS/IQ2_XS/IQ2_S/IQ3_XXS/IQ3_S/
+   IQ4_NL/IQ4_XS) — the gap is dispatch/instantiation (the host
+   instantiates `mul_mat_q_case` for {Q8_0,Q4_K,Q5_1,Q5_K,Q6_K} only,
+   `qwen4exp_mmq.hip.cpp:877–885`; the MMVQ dispatch routes five types
+   only, `mmvq.hip.cpp:294–310`). Proven port source: the ds41 extension
+   (github.com/franzmoca/ds41-gufo-extension — `mmvq.hip.cpp` dispatches
+   every gap type incl. IQ1_M; `ds41_mmq.hip.cpp` instantiates
+   `mul_mat_q_case` for IQ1_S/IQ1_M/IQ2_XXS/IQ2_XS, widths tuned on
+   routed-MoE batches). The sibling qwen38_flash_next_flavors docs name
+   the same source. Full note: TODO §7.
 3. **IQ4_XS / Q4_K dense attention tensors** (22–55 per tier) — outside
    every binder dense list (host and module), and no dense decode path
    exists for them anywhere: the host's dense kernels decode

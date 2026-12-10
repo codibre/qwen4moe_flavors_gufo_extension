@@ -215,10 +215,13 @@ struct Binder {
   void Experts(const Config& c, std::uint32_t il, LayerWeights& l) {
     const std::string p = "blk." + std::to_string(il) + ".";
     const std::uint64_t hidden = c.hidden_size;
-    const auto experts = {GgmlType::kQ4_K, GgmlType::kQ5_K, GgmlType::kQ6_K,
-                          GgmlType::kQ5_1, GgmlType::kQ8_0,
+    const auto experts = {GgmlType::kQ4_K,  GgmlType::kQ5_K,
+                          GgmlType::kQ6_K,  GgmlType::kQ5_1,
+                          GgmlType::kQ8_0,  GgmlType::kIQ2_XXS,
+                          GgmlType::kIQ2_XS, GgmlType::kIQ1_S,
                           GgmlType::kIQ3_XXS, GgmlType::kIQ3_S,
-                          GgmlType::kIQ2_S, GgmlType::kIQ4_XS};
+                          GgmlType::kIQ2_S,  GgmlType::kIQ4_XS,
+                          GgmlType::kIQ1_M};
     l.ffn_gate_exps = Get(p + "ffn_gate_exps.weight", hidden, c.expert_ff,
                           c.num_experts, experts);
     l.ffn_up_exps = Get(p + "ffn_up_exps.weight", hidden, c.expert_ff,

@@ -164,6 +164,23 @@ constexpr std::size_t kIq4NlBlockBytes = 18;
 constexpr std::size_t kIq3xxsBlockBytes = 98;
 constexpr std::size_t kIq3sBlockBytes = 110;
 constexpr std::size_t kIq2sBlockBytes = 82;
+// block_iq2_xxs: 66 bytes — d, then per 32-value sub-block four codebook
+// index bytes plus four aux bytes (four 7-bit sign indices + the 4-bit
+// scale). Geometry: host ggml-common.h block_iq2_xxs + ds41's verified
+// static_assert.
+constexpr std::size_t kIq2xxsBlockBytes = 66;
+// block_iq2_xs: 74 bytes — d, per sub-block eight qs bytes (four 9-bit
+// codes), scales[8]. Geometry: host ggml-common.h block_iq2_xs.
+constexpr std::size_t kIq2xsBlockBytes = 74;
+// block_iq1_s: 50 bytes — d, qs[32] (four grid-index bytes per sub-block),
+// qh[8] u16 (three grid-extension bits, three scale bits, delta sign).
+// Geometry: host ggml-common.h block_iq1_s + stubs table (50) + ds41.
+constexpr std::size_t kIq1sBlockBytes = 50;
+// block_iq1_m: 56 bytes, word-aligned — qs[32], qh[16] (four nibbles per
+// sub-block), scales[8] (3-bit scale fields; the block's f16 d is spread
+// over the top nibbles of the four scale words). Geometry: host
+// ggml-common.h block_iq1_m + ds41 static_assert (56) + stubs table (56).
+constexpr std::size_t kIq1mBlockBytes = 56;
 constexpr std::size_t kIq4XsBlockBytes = 136;
 constexpr std::size_t kQ20BlockBytes = 18;
 constexpr std::size_t kQ6kBlockBytes = 210;
@@ -178,6 +195,10 @@ __device__ __forceinline__ std::size_t RoutedF16RowBytes(std::size_t k) {
          : kType == WeightType::kIQ3_S   ? (k / 256) * kIq3sBlockBytes
          : kType == WeightType::kIQ2_S   ? (k / 256) * kIq2sBlockBytes
          : kType == WeightType::kIQ4_XS  ? (k / 256) * kIq4XsBlockBytes
+         : kType == WeightType::kIQ2_XXS ? (k / 256) * kIq2xxsBlockBytes
+         : kType == WeightType::kIQ2_XS  ? (k / 256) * kIq2xsBlockBytes
+         : kType == WeightType::kIQ1_S   ? (k / 256) * kIq1sBlockBytes
+         : kType == WeightType::kIQ1_M   ? (k / 256) * kIq1mBlockBytes
          : kType == WeightType::kQ2_0    ? (k / 64) * kQ20BlockBytes
          : kType == WeightType::kQ6_K    ? (k / 256) * kQ6kBlockBytes
                                          : (k / 32) * sizeof(Q8_0Block);
@@ -249,12 +270,17 @@ __launch_bounds__(256) __global__
   constexpr bool kIQ3S = kType == WeightType::kIQ3_S;
   constexpr bool kIQ2 = kType == WeightType::kIQ2_S;
   constexpr bool kI4XS = kType == WeightType::kIQ4_XS;
+  constexpr bool kIQ2XX = kType == WeightType::kIQ2_XXS;
+  constexpr bool kIQ2XS = kType == WeightType::kIQ2_XS;
+  constexpr bool kIQ1S = kType == WeightType::kIQ1_S;
+  constexpr bool kIQ1M = kType == WeightType::kIQ1_M;
   constexpr bool kQ20 = kType == WeightType::kQ2_0;
   constexpr bool kQ6K = kType == WeightType::kQ6_K;
   constexpr bool kKQuant = kType == WeightType::kQ4_K || kQ5K;
   // Codebook formats stage one assembled uint4 per 32-element sub-block.
   constexpr bool kNativePacked =
-      kIQ4 || kI4XS || kIQ3X || kIQ3S || kIQ2 || kQ20;
+      kIQ4 || kI4XS || kIQ3X || kIQ3S || kIQ2 || kQ20 || kIQ2XX || kIQ2XS ||
+      kIQ1S || kIQ1M;
   // 16-byte code chunks per row and stage: Q4_K's nibble pair and Q5_1's
   // two nibble blocks are two, Q8_0's two byte blocks are four, and a Q6_K
   // stage carries two 32-element segments of {ql half, qh half} each.
@@ -285,7 +311,9 @@ __launch_bounds__(256) __global__
   // the shared stage/epilogue region, so tile reuse never touches them.
   constexpr std::size_t kLutBytes = ((kIQ4 || kI4XS) ? 1024 : 0) +
                                     (kIQ3X ? 1024 : 0) + (kIQ3S ? 2048 : 0) +
-                                    (kIQ2 ? 8192 : 0);
+                                    (kIQ2 ? 8192 : 0) +
+                                    (kIQ2XX ? 2048 : 0) + (kIQ2XS ? 4096 : 0) +
+                                    ((kIQ1S || kIQ1M) ? 8192 : 0);
   __shared__
       __attribute__((aligned(16))) std::uint8_t lds[kLdsBytes + kLutBytes];
   auto* s_codes = reinterpret_cast<uint4*>(lds);
@@ -492,6 +520,111 @@ __launch_bounds__(256) __global__
                             (static_cast<std::uint32_t>(__half_as_ushort(db_hi))
                              << 16)
                       : 0U);
+      } else if constexpr (kIQ2XX) {
+        // block_iq2_xxs is 66 bytes. Stage one 32-value sub-block per
+        // chunk: the four codebook index bytes (x), the four aux bytes —
+        // four 7-bit sign indices plus the 4-bit scale (y) — and the
+        // single sub-block scale d * (0.5 + s) / 4 pre-multiplied into a
+        // half2 (s, s) (z), the reference's exact operands.
+        const auto* blk = f_ptr[u] + (((kb0 + f_c) >> 3) * kIq2xxsBlockBytes);
+        const int ib32 = (kb0 + f_c) & 7;
+        const std::uint32_t dh16 =
+            *reinterpret_cast<const std::uint16_t*>(blk);
+        const float d = __half2float(
+            __builtin_bit_cast(__half, static_cast<std::uint16_t>(dh16)));
+        std::uint32_t idx4 = 0;
+        std::uint32_t aux4 = 0;
+        __builtin_memcpy(&idx4, blk + 2 + 8 * ib32, 4);
+        __builtin_memcpy(&aux4, blk + 6 + 8 * ib32, 4);
+        const float sc = d * (0.5F + static_cast<float>(aux4 >> 28)) * 0.25F;
+        const std::uint32_t sh = f_live[u]
+                                     ? static_cast<std::uint32_t>(
+                                           __half_as_ushort(__float2half_rn(sc)))
+                                     : 0U;
+        f_codes[u] = make_uint4(idx4, aux4, sh | (sh << 16), 0U);
+      } else if constexpr (kIQ2XS) {
+        // block_iq2_xs is 74 bytes. Stage one 32-value sub-block per
+        // chunk: the eight qs bytes as two words (x, y — four 9-bit
+        // codes), and the two sub-block scales (low nibble for groups
+        // 0-1, high nibble for 2-3) pre-multiplied into a half2 (lo, hi)
+        // with the reference's association (d/4) * (0.5 + s).
+        const auto* blk = f_ptr[u] + (((kb0 + f_c) >> 3) * kIq2xsBlockBytes);
+        const int ib32 = (kb0 + f_c) & 7;
+        const std::uint32_t dh16 =
+            *reinterpret_cast<const std::uint16_t*>(blk);
+        const float d25 = __half2float(
+                            __builtin_bit_cast(__half,
+                                               static_cast<std::uint16_t>(dh16))) *
+            0.25F;
+        std::uint32_t qx = 0;
+        std::uint32_t qy = 0;
+        __builtin_memcpy(&qx, blk + 2 + 8 * ib32, 4);
+        __builtin_memcpy(&qy, blk + 6 + 8 * ib32, 4);
+        const std::uint32_t sc = blk[66 + ib32];
+        const float lo = d25 * (0.5F + static_cast<float>(sc & 0xFU));
+        const float hi = d25 * (0.5F + static_cast<float>(sc >> 4));
+        std::uint32_t z = 0;
+        if (f_live[u]) {
+          const __half2 dbs = __floats2half2_rn(lo, hi);
+          z = static_cast<std::uint32_t>(__half_as_ushort(__low2half(dbs))) |
+              (static_cast<std::uint32_t>(__half_as_ushort(__high2half(dbs)))
+               << 16);
+        }
+        f_codes[u] = make_uint4(qx, qy, z, 0U);
+      } else if constexpr (kIQ1S) {
+        // block_iq1_s is 50 bytes. Stage one 32-value sub-block per
+        // chunk: the four grid-index bytes (x), the qh word — four
+        // 3-bit grid extensions, the 3-bit scale multiplier and the
+        // delta sign (y) — and the affine half2 (scale, scale*delta)
+        // (z), the reference's exact pack_half2 operands.
+        const auto* blk = f_ptr[u] + (((kb0 + f_c) >> 3) * kIq1sBlockBytes);
+        const int ib32 = (kb0 + f_c) & 7;
+        const std::uint32_t dh16 =
+            *reinterpret_cast<const std::uint16_t*>(blk);
+        std::uint32_t qs4 = 0;
+        __builtin_memcpy(&qs4, blk + 2 + 4 * ib32, 4);
+        const std::uint32_t qh =
+            blk[34 + 2 * ib32] |
+            (static_cast<std::uint32_t>(blk[35 + 2 * ib32]) << 8);
+        const float scale =
+            __half2float(
+                __builtin_bit_cast(__half, static_cast<std::uint16_t>(dh16))) *
+            static_cast<float>(2 * ((qh >> 12) & 7) + 1);
+        const float delta = (qh & 0x8000U) ? -1.0F - quant::kIq1sDelta
+                                           : -1.0F + quant::kIq1sDelta;
+        std::uint32_t z = 0;
+        if (f_live[u]) {
+          const __half2 aff = __floats2half2_rn(scale, scale * delta);
+          z = static_cast<std::uint32_t>(__half_as_ushort(__low2half(aff))) |
+              (static_cast<std::uint32_t>(__half_as_ushort(__high2half(aff)))
+               << 16);
+        }
+        f_codes[u] = make_uint4(qs4, qh, z, 0U);
+      } else if constexpr (kIQ1M) {
+        // block_iq1_m is 56 bytes and word-aligned. Stage one 32-value
+        // sub-block per chunk: the four grid-index bytes (x), the qh
+        // word — four nibbles of grid extension + delta sign (y) — and
+        // z = d16 | (sc << 16): the block's f16 d spread over the top
+        // nibbles of the four scale words (the reference's
+        // reconstruction) plus the sub-block's 6-bit scale fields.
+        const auto* blk = f_ptr[u] + (((kb0 + f_c) >> 3) * kIq1mBlockBytes);
+        const int ib32 = (kb0 + f_c) & 7;
+        std::uint32_t qs4 = 0;
+        std::uint32_t qh16 = 0;
+        std::uint32_t s01 = 0;
+        std::uint32_t s23 = 0;
+        __builtin_memcpy(&qs4, blk + 4 * ib32, 4);
+        __builtin_memcpy(&qh16, blk + 32 + 2 * ib32, 2);
+        __builtin_memcpy(&s01, blk + 48, 4);
+        __builtin_memcpy(&s23, blk + 52, 4);
+        const std::uint32_t dbits =
+            ((s01 >> 12) & 0x000FU) | ((s01 >> 24) & 0x00F0U) |
+            ((s23 >> 4) & 0x0F00U) | ((s23 >> 16) & 0xF000U);
+        const std::uint32_t sc =
+            ((ib32 < 4 ? s01 : s23) >> (16 * ((ib32 / 2) % 2))) >>
+            (6 * (ib32 % 2));
+        f_codes[u] = make_uint4(qs4, qh16,
+                                f_live[u] ? dbits | (sc << 16) : 0U, 0U);
       } else if constexpr (kQ20) {
         // block_q2_0 is 18 bytes / 64 elements: two consecutive chunks
         // share one block and its f16 scale. The chunk's 8 code bytes
@@ -610,9 +743,10 @@ __launch_bounds__(256) __global__
         // the block scale remains; the affine bias is unused. IQ4_XS rides
         // this path with the per-sub-block scale pre-multiplied at fetch.
         scale_bias = f_live[u] ? (f_dm[u] | (f_dm[u] << 16)) : 0U;
-      } else if constexpr (kIQ3X || kIQ3S || kIQ2 || kQ20) {
+      } else if constexpr (kIQ3X || kIQ3S || kIQ2 || kQ20 || kIQ2XX ||
+                           kIQ2XS || kIQ1S || kIQ1M) {
         // The sub-block scale travels inside the staged word itself
-        // (w), so the shared scale slot stays zero.
+        // (w or z), so the shared scale slot stays zero.
         scale_bias = 0U;
       } else if constexpr (kQ6K) {
         scale_bias = f_q6sc[u];
@@ -694,7 +828,8 @@ __launch_bounds__(256) __global__
           q5_lo = *reinterpret_cast<const uint2*>(blk + 8);
           q5_hi = *reinterpret_cast<const uint2*>(blk + 16);
           scale_bias = r_block + row < m_i ? q5_head.x : 0U;
-        } else if constexpr (!kIQ3X && !kIQ3S && !kIQ2 && !kQ20) {
+        } else if constexpr (!kIQ3X && !kIQ3S && !kIQ2 && !kQ20 &&
+                             !kIQ2XX && !kIQ2XS && !kIQ1S && !kIQ1M) {
           scale_bias = s_scale[(kb * BM) + row];
         }
         const __half2 sb = __builtin_bit_cast(__half2, scale_bias);
@@ -807,6 +942,152 @@ __launch_bounds__(256) __global__
             const float db =
                 __half2float(l < 2 ? __low2half(dbs) : __high2half(dbs));
             v[e] = (((sn >> (8 * l)) >> j) & 1U) != 0U ? -db * mag : db * mag;
+          }
+          __half2 h[16];
+#pragma unroll
+          for (int i = 0; i < 4; ++i) {
+            h[2 * i] = __floats2half2_rn(v[4 * i], v[4 * i + 1]);
+            h[2 * i + 1] = __floats2half2_rn(v[4 * i + 2], v[4 * i + 3]);
+            h[8 + 2 * i] = __floats2half2_rn(v[16 + 4 * i], v[16 + 4 * i + 1]);
+            h[8 + 2 * i + 1] =
+                __floats2half2_rn(v[16 + 4 * i + 2], v[16 + 4 * i + 3]);
+          }
+          __builtin_memcpy(&a_lo[u], &h[0], 32);
+          __builtin_memcpy(&a_hi[u], &h[8], 32);
+        } else if constexpr (kIQ2XX) {
+          // IQ2_XXS: four codebook index bytes per sub-block (one per
+          // 8-value group) select eight byte magnitudes from the 256-entry
+          // grid; element j's sign is bit j of kSignsIq2xs at the group's
+          // 7-bit index in aux; the single sub-block scale was
+          // pre-multiplied into d at fetch (half2 (s, s)).
+          const std::uint32_t idx = raw[u][kb].x;
+          const std::uint32_t aux = raw[u][kb].y;
+          const float db = __half2float(
+              __low2half(__builtin_bit_cast(__half2, raw[u][kb].z)));
+          float v[32];
+#pragma unroll
+          for (int e = 0; e < 32; ++e) {
+            const int l = e >> 3;
+            const int j = e & 7;
+            const std::uint32_t gi = (idx >> (8 * l)) & 0xFFU;
+            const float mag = static_cast<float>(
+                (s_lut64[gi] >> (8 * static_cast<std::size_t>(j))) & 0xFFU);
+            const std::uint32_t si = (aux >> (7 * l)) & 0x7FU;
+            const bool neg = ((quant::kSignsIq2xs[si] >> j) & 1U) != 0U;
+            v[e] = neg ? -db * mag : db * mag;
+          }
+          __half2 h[16];
+#pragma unroll
+          for (int i = 0; i < 4; ++i) {
+            h[2 * i] = __floats2half2_rn(v[4 * i], v[4 * i + 1]);
+            h[2 * i + 1] = __floats2half2_rn(v[4 * i + 2], v[4 * i + 3]);
+            h[8 + 2 * i] = __floats2half2_rn(v[16 + 4 * i], v[16 + 4 * i + 1]);
+            h[8 + 2 * i + 1] =
+                __floats2half2_rn(v[16 + 4 * i + 2], v[16 + 4 * i + 3]);
+          }
+          __builtin_memcpy(&a_lo[u], &h[0], 32);
+          __builtin_memcpy(&a_hi[u], &h[8], 32);
+        } else if constexpr (kIQ2XS) {
+          // IQ2_XS: four 9-bit codes per sub-block (one per 8-value
+          // group): the low bits select one of 512 grid entries (eight
+          // byte magnitudes), the high 7 bits the kSignsIq2xs sign
+          // index. The fetch-time scale nibbles apply lo to groups 0-1
+          // and hi to groups 2-3.
+          const std::uint32_t qw[2] = {raw[u][kb].x, raw[u][kb].y};
+          const __half2 dbs = __builtin_bit_cast(__half2, raw[u][kb].z);
+          float v[32];
+#pragma unroll
+          for (int e = 0; e < 32; ++e) {
+            const int l = e >> 3;
+            const int j = e & 7;
+            const std::uint32_t q = (qw[l >> 1] >> (16 * (l & 1))) & 0xFFFFU;
+            const float mag = static_cast<float>(
+                (s_lut64[q & 511U] >> (8 * static_cast<std::size_t>(j))) &
+                0xFFU);
+            const std::uint32_t si = q >> 9;
+            const bool neg = ((quant::kSignsIq2xs[si] >> j) & 1U) != 0U;
+            const float db =
+                __half2float(l < 2 ? __low2half(dbs) : __high2half(dbs));
+            v[e] = neg ? -db * mag : db * mag;
+          }
+          __half2 h[16];
+#pragma unroll
+          for (int i = 0; i < 4; ++i) {
+            h[2 * i] = __floats2half2_rn(v[4 * i], v[4 * i + 1]);
+            h[2 * i + 1] = __floats2half2_rn(v[4 * i + 2], v[4 * i + 3]);
+            h[8 + 2 * i] = __floats2half2_rn(v[16 + 4 * i], v[16 + 4 * i + 1]);
+            h[8 + 2 * i + 1] =
+                __floats2half2_rn(v[16 + 4 * i + 2], v[16 + 4 * i + 3]);
+          }
+          __builtin_memcpy(&a_lo[u], &h[0], 32);
+          __builtin_memcpy(&a_hi[u], &h[8], 32);
+        } else if constexpr (kIQ1S) {
+          // IQ1_S: per 8-value group a 10-bit grid index (qs byte plus
+          // three qh high bits) selects one 32-bit grid word holding
+          // eight 4-bit codebook nibbles (values 0, 1, 2). Element j
+          // takes nibble 2*(j&3) + (j>>2): the reference vec_dot dp4a
+          // pairs the low nibbles of the grid bytes against the first
+          // four activations and the high nibbles against the next
+          // four. Weight = n*scale + bias with the affine half2 staged
+          // at fetch (the reference's pack_half2 operands); float
+          // arithmetic, one F16 rounding at the fragment, as the Q2_0
+          // arm.
+          const std::uint32_t qs = raw[u][kb].x;
+          const std::uint32_t qh = raw[u][kb].y;
+          const __half2 aff = __builtin_bit_cast(__half2, raw[u][kb].z);
+          const float scale = __low2float(aff);
+          const float bias = __high2float(aff);
+          float v[32];
+#pragma unroll
+          for (int e = 0; e < 32; ++e) {
+            const int l = e >> 3;
+            const int j = e & 7;
+            const std::uint32_t gi = (qs >> (8 * l)) & 0xFFU;
+            const std::uint32_t hi3 = (qh >> (3 * l)) & 0x7U;
+            const std::uint32_t g = s_lut[gi | (hi3 << 8)];
+            const std::uint32_t n =
+                (g >> (8 * (j & 3) + 4 * (j >> 2))) & 0xFU;
+            v[e] = static_cast<float>(n) * scale + bias;
+          }
+          __half2 h[16];
+#pragma unroll
+          for (int i = 0; i < 4; ++i) {
+            h[2 * i] = __floats2half2_rn(v[4 * i], v[4 * i + 1]);
+            h[2 * i + 1] = __floats2half2_rn(v[4 * i + 2], v[4 * i + 3]);
+            h[8 + 2 * i] = __floats2half2_rn(v[16 + 4 * i], v[16 + 4 * i + 1]);
+            h[8 + 2 * i + 1] =
+                __floats2half2_rn(v[16 + 4 * i + 2], v[16 + 4 * i + 3]);
+          }
+          __builtin_memcpy(&a_lo[u], &h[0], 32);
+          __builtin_memcpy(&a_hi[u], &h[8], 32);
+        } else if constexpr (kIQ1M) {
+          // IQ1_M: the grid nibble structure of IQ1_S, but the block has
+          // no d field — d is the f16 spread over the scale-word nibbles,
+          // staged in z's low half; z's high half carries the sub-block's
+          // 6-bit scale fields (two 3-bit scales, one per 16-value half).
+          // qh's four nibbles give the grid extensions (bits 0-2) and the
+          // per-group delta sign (bit 3). Weight = n*scale + scale*delta.
+          const std::uint32_t qs = raw[u][kb].x;
+          const std::uint32_t qh = raw[u][kb].y;
+          const std::uint32_t z = raw[u][kb].z;
+          const float d = __half2float(__builtin_bit_cast(
+              __half, static_cast<std::uint16_t>(z & 0xFFFFU)));
+          const std::uint32_t sc = z >> 16;
+          float v[32];
+#pragma unroll
+          for (int e = 0; e < 32; ++e) {
+            const int l = e >> 3;
+            const int j = e & 7;
+            const std::uint32_t nibble = (qh >> (4 * l)) & 0xFU;
+            const std::uint32_t gi = (qs >> (8 * l)) & 0xFFU;
+            const std::uint32_t g = s_lut[gi | ((nibble & 0x7U) << 8)];
+            const float scale = d * static_cast<float>(
+                2 * ((sc >> (3 * (l >> 1))) & 0x7U) + 1);
+            const float delta = (nibble & 0x8U) ? -1.0F - quant::kIq1mDelta
+                                                : -1.0F + quant::kIq1mDelta;
+            const std::uint32_t n =
+                (g >> (8 * (j & 3) + 4 * (j >> 2))) & 0xFU;
+            v[e] = static_cast<float>(n) * scale + scale * delta;
           }
           __half2 h[16];
 #pragma unroll
@@ -1009,6 +1290,23 @@ __launch_bounds__(256) __global__
   if constexpr (kIQ2) {
     for (int i = tid; i < 1024; i += 256)
       s_lut64[i] = quant::kIq2sGrid[i];
+  }
+  // IQ2_XXS/IQ2_XS: the 256/512-entry uint64 grids (eight byte
+  // magnitudes per entry, as IQ2_S); signs come from the public
+  // kSignsIq2xs constant at decode.
+  if constexpr (kIQ2XX) {
+    if (tid < 256)
+      s_lut64[tid] = quant::kIq2xxsGrid[tid];
+  }
+  if constexpr (kIQ2XS) {
+    for (int i = tid; i < 512; i += 256)
+      s_lut64[i] = quant::kIq2xsGrid[i];
+  }
+  // IQ1_S/IQ1_M: the shared 2048-entry uint32 grid (NGRID_IQ1S); eight
+  // 4-bit codebook nibbles per entry.
+  if constexpr (kIQ1S || kIQ1M) {
+    for (int i = tid; i < 2048; i += 256)
+      s_lut[i] = quant::kIq1sGrid[i];
   }
   fetch_stage(0);
   for (int kb0 = 0; kb0 < num_kb; kb0 += BK) {
@@ -1772,6 +2070,30 @@ bool LaunchRoutedF16(const void* w, WeightType type, const __half* x,
           dim3(kThreads), 0, stream, w, x, tiles, pad_bounds, x_rows, rows_token, rows_slot, used,
           swiglu_gate, out, out_half, m, k);
       return true;
+    case WeightType::kIQ2_XXS:
+      hipLaunchKernelGGL(
+          (RoutedF16GEMMKernel<WeightType::kIQ2_XXS, kBM, BN, kBK>), grid,
+          dim3(kThreads), 0, stream, w, x, tiles, pad_bounds, x_rows, rows_token, rows_slot, used,
+          swiglu_gate, out, out_half, m, k);
+      return true;
+    case WeightType::kIQ2_XS:
+      hipLaunchKernelGGL(
+          (RoutedF16GEMMKernel<WeightType::kIQ2_XS, kBM, BN, kBK>), grid,
+          dim3(kThreads), 0, stream, w, x, tiles, pad_bounds, x_rows, rows_token, rows_slot, used,
+          swiglu_gate, out, out_half, m, k);
+      return true;
+    case WeightType::kIQ1_S:
+      hipLaunchKernelGGL(
+          (RoutedF16GEMMKernel<WeightType::kIQ1_S, kBM, BN, kBK>), grid,
+          dim3(kThreads), 0, stream, w, x, tiles, pad_bounds, x_rows, rows_token, rows_slot, used,
+          swiglu_gate, out, out_half, m, k);
+      return true;
+    case WeightType::kIQ1_M:
+      hipLaunchKernelGGL(
+          (RoutedF16GEMMKernel<WeightType::kIQ1_M, kBM, BN, kBK>), grid,
+          dim3(kThreads), 0, stream, w, x, tiles, pad_bounds, x_rows, rows_token, rows_slot, used,
+          swiglu_gate, out, out_half, m, k);
+      return true;
     case WeightType::kQ2_0:
       hipLaunchKernelGGL((RoutedF16GEMMKernel<WeightType::kQ2_0, kBM, BN, kBK>),
                          grid, dim3(kThreads), 0, stream, w, x, tiles,
@@ -1800,6 +2122,8 @@ bool RoutedF16Gemm(const void* w, WeightType type, const __half* x,
       (type == WeightType::kQ4_K || type == WeightType::kQ5_K ||
        type == WeightType::kIQ3_XXS || type == WeightType::kIQ3_S ||
        type == WeightType::kIQ2_S || type == WeightType::kIQ4_XS ||
+       type == WeightType::kIQ2_XXS || type == WeightType::kIQ2_XS ||
+       type == WeightType::kIQ1_S || type == WeightType::kIQ1_M ||
        type == WeightType::kQ6_K)
           ? 256
       : type == WeightType::kIQ4_NL ? 32

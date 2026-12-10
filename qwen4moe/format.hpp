@@ -79,6 +79,8 @@ struct FlavorFormat {
     case core::GgmlType::kIQ3_XXS:
     case core::GgmlType::kIQ3_S:
     case core::GgmlType::kIQ4_XS:
+    case core::GgmlType::kIQ1_S:
+    case core::GgmlType::kIQ1_M:
       return true;
     default:
       return false;

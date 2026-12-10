@@ -158,18 +158,46 @@ from either repo has been served.
   the file.
 - **ISTA GSQ-RCO (all four tiers)**: claimed, bind-blocked on, in
   increasing order of work: (a) IQ2_XS/IQ2_XXS † gap; (b) IQ1_S/IQ1_M
-  experts — no geometry, claim entry, binder entry or kernel anywhere
-  (llama.cpp's kgrid1024/kvalues_iq1s/kvalues_iq1m are not vendored here);
-  (c) IQ4_XS/Q4_K *dense* attention tensors (attn_qkv_gate, ssm_out,
-  attn_q, attn_output; 22–55/tier) — outside every binder dense list and
-  no dense decode path exists (host dense kernels: Q8_0/F16/BF16/F32 +
-  Q5_K/Q6_K via upload re-encode; the module's flavor route is
-  expert-only); (d) output.weight Q5_K (IQ2_S tier) — one-line list
-  addition once (a)–(c) close (the host upload already accepts Q5_K);
-  (e) blk.40 Q4_K MTP (§1 correction). What already works: claim gate,
-  token_embd BF16, the n-gram PLE file convention (BF16/Q8_0 both bind;
-  link the ngram file as `-00002-of-00002.gguf` per the repo README),
-  output_hc BF16 mixers, F32 norms.
+  experts; (c) IQ4_XS/Q4_K *dense* attention tensors (attn_qkv_gate,
+  ssm_out, attn_q, attn_output; 22–55/tier) — outside every binder dense
+  list and no dense decode path exists (the host's dense WMQ path
+  instantiates Q8_0 only; the module's flavor route is expert-only);
+  (d) output.weight Q5_K (IQ2_S tier) — one-line list addition once
+  (a)–(c) close (the host upload already accepts Q5_K); (e) blk.40 Q4_K
+  MTP (§1 correction). What already works: claim gate, token_embd BF16,
+  the n-gram PLE file convention (BF16/Q8_0 both bind; link the ngram
+  file as `-00002-of-00002.gguf` per the repo README), output_hc BF16
+  mixers, F32 norms.
+
+  **Kernel sources for (a)+(b) — correction 2026-12-10 (owner pointer).**
+  An earlier revision of this section said IQ1_S/IQ1_M had "no kernel
+  anywhere"; that was wrong about the device-side implementations. The
+  gufo host's vendored tree already carries the vec-dot kernels:
+  `src/families/qwen/qwen4exp_mmq/vecdotq.hpp` defines
+  `vec_dot_iq2_xxs/iq2_xs/iq2_s/iq3_xxs/iq3_s/iq1_s/iq1_m/iq4_nl/iq4_xs_q8_1`
+  (:952–1261), and `mmq.hpp`'s x-side layout switch covers
+  IQ2_XXS/IQ2_XS/IQ2_S/IQ3_XXS/IQ3_S/IQ1_S/IQ4_XS/IQ4_NL (:92–101, with an
+  IQ2_XXS routed-MoE width-tuning comment). What is missing is
+  dispatch/instantiation: the host instantiates `mul_mat_q_case` for
+  {Q8_0, Q4_K, Q5_1, Q5_K, Q6_K} only (`qwen4exp_mmq.hip.cpp:877–885`)
+  and the MMVQ vec-dot dispatch routes {Q5_1, Q8_0, Q4_K, Q5_K, Q6_K}
+  only (`mmvq.hip.cpp:294–310`). The proven port source is the **ds41
+  extension** (github.com/franzmoca/ds41-gufo-extension, v0.7.0): its
+  `kernels/rocm/mmq/mmvq.hip.cpp` dispatches vec-dot for every gap type
+  including IQ1_M, and `kernels/rocm/mmq/ds41_mmq.hip.cpp` instantiates
+  `mul_mat_q_case` for IQ1_S/IQ1_M/IQ2_XXS/IQ2_XS (+IQ3_S …) with widths
+  tuned on "IQ1_S/IQ1_M/IQ2_XXS experts, 2048-token batches" (:167). The
+  sibling `qwen38_flash_next_flavors` repo names the same source for its
+  own ISTA pre-flight (docs/FLAVORS.md: "All six exist in the ds41
+  extension's `mmq` dispatch, which is where a port would start" — their
+  six: IQ2_XXS, IQ2_XS, IQ1_M, Q3_K, Q4_0, Q5_0) and serves an ISTA
+  GSQ-RCO Coder build end-to-end on flash-next (recipe-family precedent
+  on a different model layer). Two port paths: (a) upstream — add the
+  instantiations and widen the whitelists; (b) module-side — extend the
+  routed `WeightType` + codebooks + arms with ds41's tables (the
+  sibling's routed_wmma pattern; expert_ff 512 divides cleanly). Neither
+  path covers (c) dense attention or (e) MTP Q4_K — those remain open as
+  stated. Verdicts do not move: nothing is instantiated or served today.
 - **No action needed**: SC117 UD-Q4_K_XL (container-identical to the
   resident), UD-Q6_K_XL, UD-Q8_K_XL — in-tree native by gate analysis
   (header-verified, not run; UD-Q4_K_XL rests on the resident's proven

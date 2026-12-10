@@ -300,6 +300,11 @@ Audit findings (file:line on main@4b577b51):
   `RejectFormat`); routing dense through module stages = stage redesign
   (route (c), not pursued).
 
+**Item 8 resolved same day** (see work item 8): the dense vehicle is the
+existing GENERIC `dense_impl` MMQ entry (ids_dst=null → full-row
+identity), not moe_vec/MMVQ — and the host MMQ already declares cases
+for every gap type except IQ1_M.
+
 ### Provenance (verified 2026-12-10)
 
 - **ds41** (`franzmoca/ds41-gufo-extension` v0.7.0 @ `1475651`, cloned at
@@ -366,13 +371,38 @@ Audit findings (file:line on main@4b577b51):
    (no dense/MTP gaps; cold unique-nonce prompt + finite logits, MTP off
    declared), then ISTA IQ3_S (fewest gap experts: 8 of 120 tensors),
    then IQ3_XXS — ISTA cells require items 8–10 landed AND built.
-8. **Dense kernel-semantics audit (host source only, no build)**: can
-   `moe_vec` 1-group execute FULL-ROW dense GEMM (what do `ids` mean
-   when `n_experts=1`?), or does dense prefill need (i) guard widening +
-   `DenseBatch` wiring for {Q4_K via moe_vec; IQ4_XS/Q6_K via new
-   instantiations}, (ii) new batched dense IQ kernels, or (iii)
-   in-kernel F16 dequant tiles? Output: written plan for the upstream
-   PR — this is the first dense work item.
+8. **Dense kernel-semantics audit — DONE 2026-12-10** (host source only,
+   no build). Verdict: **no new kernel math needed for dense.** The host's
+   vendored MMQ already carries a GENERIC dense entry:
+   `qwen4exp_mmq_dense_impl<type>` (`qwen4exp_mmq.hip.cpp` :~100–199)
+   builds `mmq_args` with `ids_dst=nullptr, expert_bounds=nullptr` →
+   identity write-back (`dst_j = ids_dst ? ids_dst[j] : j`,
+   `mmq.hpp:3116/3195`) = full-row dense GEMM, with type-generic
+   sanitize (Q8_0 inline, else `qwen4exp_mmq_sanitize_f32`) and the
+   type-aware `quantize_mmq_q8_1_hip` x-side. Today only
+   `dense_impl<GGML_TYPE_Q8_0>` is instantiated
+   (`qwen4exp_mmq_q8_0_dense`, :196–199). Kernel-side coverage for the
+   needed types EXISTS: `mmq_type_traits` for Q4_K (`mmq.hpp:3308`),
+   Q6_K (:3324), IQ4_XS (:3388, `VDR_IQ4_XS_Q8_1_MMQ`); `DECL_MMQ_CASE`
+   extern declarations (:4294–4313) include IQ2_XXS/IQ2_XS/IQ2_S/
+   IQ3_XXS/IQ3_S/IQ1_S/IQ4_NL/IQ4_XS — **IQ1_M is the one gap type
+   absent from DECL_MMQ_CASE** (it has `common.hpp` type_traits :856 but
+   no MMQ case/layout/tile entries) → module path A is the ONLY route
+   for IQ1_M, and the case declarations make expert path B cheaper than
+   the original Path-B note implied (recorded, still not pursued). The
+   moe_vec/MMVQ 1-group idea is NOT the dense vehicle: MMVQ
+   (`mul_mat_vec_moe_dispatch`, `mmvq.hip.cpp:1302+`) has sparse-slot
+   `ids` semantics (`id_raw = ids[channel_dst + token_idx*ids_stride]`,
+   :354) and a 5-type vec-dot dispatch (:293–303). **Upstream PR shape
+   (item 9):** add `extern "C"` dense entries for {IQ4_XS, Q4_K, Q6_K}
+   as one-liners on the existing `dense_impl` (Q8_0 pattern), export
+   `mul_mat_q_case<IQ4_XS>` if the extern-template declarations need
+   definitions at link (:877–885 exports 5 types), wire `DenseBatch`
+   wide-batch non-Q8_0 quantized types to the new entries (replacing the
+   `EmbeddingType` throw) and add the `Dense()` decode branch for
+   IQ4_XS. Build-time risks to verify in the guarded window:
+   `dense_impl<IQ4_XS>` links; x-side quantize covers IQ4_XS;
+   DenseBatch chunk/stride wiring.
 9. **Upstream gufo PR (owner-gated; as-stored only — no re-encoding)**:
    dense decode branch for IQ4_XS; wide-batch/prefill path for
    {IQ4_XS, Q4_K, Q6_K}; `mul_mat_q_case<IQ4_XS>` instantiation +

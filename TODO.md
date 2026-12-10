@@ -207,8 +207,12 @@ from either repo has been served.
 ## 8. ISTA expert-kernel port (ds41 → qwen4moe routed kernels) — plan only
 
 Status 2026-12-10: branch `feat/ista-kernel-port`, stacked on
-`feat/sc117-ista-compat` (§7 lives there). **Plan only — no code, no
-build, no PR until owner GO.** Goal: close the expert-level gaps that
+`feat/sc117-ista-compat` (§7 lives there). **Owner direction
+(2026-12-10): code items 1–6 (geometry, codebooks, claim, binder,
+kernels, differential gate) are GO — declared, no objection; builds and
+run cells stay behind the owner gates (item 7). Dense decision recorded
+below: route (b) — real upstream kernels, no re-encoding.** Goal: close
+the expert-level gaps that
 block SC117 UD-IQ2_XS and every ISTA GSQ-RCO tier: routed experts stored
 as IQ2_XXS, IQ2_XS (†: geometry + claim exist; binder/kernel missing)
 and IQ1_S, IQ1_M (geometry/claim/binder/kernel all new).
@@ -222,28 +226,79 @@ and IQ1_S, IQ1_M (geometry/claim/binder/kernel all new).
   12,954,108,000 B + shard-2 11,520,258,240 B).
 - **AtomicChat AD-IQ2_XS/AD-IQ2_XXS** — still blocked: their token_embd
   Q4_0 refusal is the as-stored rule question (§1), not a kernel one.
-- **ISTA GSQ-RCO (all four tiers)** — the expert gap closes, but the
-  tiers remain unservable until §7(c) dense attention (IQ4_XS/Q4_K on
-  attn_qkv_gate/ssm_out/attn_q/attn_output) is resolved and MTP is either
-  trunk-only-skipped or §7(e) lands. The dense path is upstream-leaning
-  (the host's dense WMQ instantiates Q8_0 only; module stages are
-  expert-only and `RejectFormat` refuses format_state outside stage-run
-  projections) — a separate decision, out of scope here.
+- **ISTA GSQ-RCO (all four tiers)** — needs BOTH this expert port AND
+  the §7(c) dense-attention kernels. §7(c) is decided (owner,
+  2026-12-10): **route (b) — real upstream kernels for dense IQ4_XS/Q4_K,
+  no upload-time re-encoding** ("Quants are all about using less
+  memory"); audit + work items 8–10 below. MTP stays trunk-only-skipped
+  (blk.40 Q4_K, §7(e)/§1) for these tiers. The dense type union across
+  the two downloaded tiers is {IQ4_XS, Q4_K, Q6_K}: IQ3_XXS blk.0
+  `ssm_out` is Q6_K (earlier census undercount; `alloc-IQ3_XXS.txt`) —
+  Q6_K dense already rides the EXISTING binder list + CopyAsQ8_0 device
+  mechanism (output-head Q6_K has HeadQ6K in-tree), so it adds no new
+  kernel work; its Q8_0-device inflation (~80 MB total across layers)
+  is noted for owner transparency, not re-litigated.
 
-### Design: module-side (path A), not upstream
+### Design: module-side (path A) for experts; upstream (route b) for dense
 
 The same seam (`format_state` + StageLinear/StageGroup) and the same
 pattern (the sibling's routed_wmma port, which already runs
 IQ3_XXS/IQ3_S/IQ2_S/IQ4_XS) — no upstream dependency; expert_ff 512
-divides the 256-element superblock cleanly. Path B (recorded, not
-pursued): upstream gufo — instantiate `mul_mat_q_case` for the gap types
-and widen the three whitelists (`qwen4exp_mmq.hip.cpp:877–885`,
+divides the 256-element superblock cleanly. Path B for the EXPERT types
+(upstream gufo — instantiate `mul_mat_q_case` for the gap types and
+widen the three whitelists (`qwen4exp_mmq.hip.cpp:877–885`,
 `mmvq.hip.cpp:294–310`, the `moe_vector_projection` accept set) plus the
 host binder expert list; the host's vendored `vecdotq.hpp:952–1261`
 already carries the device-side implementations, the missing piece is
-dispatch/instantiation (§7). The owner may prefer path B (benefits every
-consumer; slower gate; a gufo-org PR) — the verdicts and evidence are
-identical either way.
+dispatch/instantiation (§7)) remains recorded, not pursued — the owner
+selected upstream for the DENSE path only (route b, below); expert path
+A stands unless the owner says otherwise. (If the owner ever wants ONE
+upstream PR, the expert instantiations can piggyback the dense PR —
+recorded, not planned.)
+
+### Dense-path audit (gufo main@4b577b51) + owner decision — 2026-12-10
+
+**Decision: route (b).** Real kernels for dense IQ4_XS/Q4_K, executed
+as-stored; NO upload-time re-encoding. Route (a) (extend
+`CopyAsQ8_0`/`EncodeRowsAsQ8` to IQ4_XS/Q4_K dense) was proposed and
+REJECTED by the owner: "Quants are all about using less memory" — a Q8_0
+device copy would inflate those tensors ~2x and defeat the quant.
+
+Audit findings (file:line on main@4b577b51):
+
+- **Prefill wall:** `batch.cpp` `DenseBatch` (:794–802) routes
+  wide-batch (>kDecodeRows=8) non-Q8_0 dense through
+  `SmallGemm(EmbeddingType(type), …)`; `EmbeddingType` (:49–64) THROWS
+  (`unsupported qwen4exp embedding format`) on anything but
+  BF16/F16/Q8_0/F32 → IQ4_XS/Q4_K dense attention cannot prefill on any
+  existing path.
+- **Decode:** `executor_layers.cpp` `Dense()` has a real Q4_K branch
+  (:153–176: `qwen4exp_mmq_q4_K_dense_vec_preq`, kernel guard N≤8,
+  executor gate `cols % 256 == 0`, `kVecBatch=8`); its wide-batch
+  fallback is draft-head-only (`draft_head_ids`).
+  `qwen4exp_mmq_q6_K_dense_vec_preq` exists but is wired ONLY into
+  `HeadQ6K` (:134, "Q6_K output head projection failed"). IQ4_XS has no
+  dense branch anywhere. The `Dense()` tail covers F32/BF16/F16
+  (hipBLAS/cublasLt) + decode-width `SmallGemm`.
+- **MMQ vehicle:** the `moe_vector_projection` accept set
+  (`qwen4exp_mmq.hip.cpp:355–370`) = {Q4_K, Q5_K, Q5_1, Q8_0, Q6_K
+  (non-gated, no W_b)} — IQ4_XS rejected; a 1-expert fast path exists
+  (`by_expert`, `n_expert_used==1`), and the draft-head fallback already
+  calls `moe_vec(kQ4_K, …, n_experts=1, n_expert_used=1,
+  ids=draft_head_ids)` (:167–173) — a 1-group quantized-GEMM precedent,
+  but its `ids` semantics are a sparse vocab subset, NOT full-row dense
+  usage (unverified — item 8). `mul_mat_q_case` is instantiated for
+  {Q8_0, Q4_K, Q5_1, Q5_K, Q6_K} (:877–885); `vecdotq.hpp` carries the
+  IQ4_XS device implementation (:1261) and `mmq.hpp` the x-side layouts
+  → instantiation + guards are the upstream delta for dense IQ4_XS.
+- **Shapes (cached census; no new GGUF parses):** hidden 2048;
+  `attn_qkv_gate` [2048→12288], `ssm_out` [4096→2048]; every dense K is
+  %256==0, so the decode-side gates are satisfiable as-stored.
+  `output.weight` Q6_K → HeadQ6K ✓ in-tree; `token_embd` BF16 ✓.
+- **Module seam:** `Dense()` checks `w.format_state != nullptr` FIRST →
+  `StageLinear`, but format_state is expert-only today (binder
+  `RejectFormat`); routing dense through module stages = stage redesign
+  (route (c), not pursued).
 
 ### Provenance (verified 2026-12-10)
 
@@ -309,13 +364,34 @@ identical either way.
    MemAvailable guard loop) → `gufo diagnose --section extensions` →
    llama-swap control slot → run cells: SC117 UD-IQ2_XS trunk-only first
    (no dense/MTP gaps; cold unique-nonce prompt + finite logits, MTP off
-   declared), then ISTA tiers only after the dense-path decision.
+   declared), then ISTA IQ3_S (fewest gap experts: 8 of 120 tensors),
+   then IQ3_XXS — ISTA cells require items 8–10 landed AND built.
+8. **Dense kernel-semantics audit (host source only, no build)**: can
+   `moe_vec` 1-group execute FULL-ROW dense GEMM (what do `ids` mean
+   when `n_experts=1`?), or does dense prefill need (i) guard widening +
+   `DenseBatch` wiring for {Q4_K via moe_vec; IQ4_XS/Q6_K via new
+   instantiations}, (ii) new batched dense IQ kernels, or (iii)
+   in-kernel F16 dequant tiles? Output: written plan for the upstream
+   PR — this is the first dense work item.
+9. **Upstream gufo PR (owner-gated; as-stored only — no re-encoding)**:
+   dense decode branch for IQ4_XS; wide-batch/prefill path for
+   {IQ4_XS, Q4_K, Q6_K}; `mul_mat_q_case<IQ4_XS>` instantiation +
+   `moe_vector_projection`/dispatch guard widening as item 8 decides;
+   `DenseBatch` mapping beyond the `EmbeddingType` throw wall.
+10. **Module binder dense list += {IQ4_XS, Q4_K}** (Q6_K already in) —
+    lands with item 9's host build; device types as-stored; claim-gate +
+    FLAVORS/README rows updated with run-cell evidence.
 
 ### Explicitly out of scope
 
-- The dense IQ4_XS/Q4_K attention path (§7(c)) — upstream-leaning decision.
+- The dense IQ4_XS/Q4_K attention path (§7(c)) — DECIDED (route b,
+  owner 2026-12-10); in scope now as work items 8–10.
 - MTP Q4_K blk.40 (§7(e)/§1) — upstream re-encode arm or module dense route.
 - token_embd Q4_0 as-stored route (§1) — owner review.
-- Path B (upstream gufo PR) — owner's call.
+- Path B for the EXPERT types (upstream gufo PR) — not chosen; path A
+  stands (the owner selected upstream for dense only).
+- Any upload-time re-encoding of dense IQ4_XS/Q4_K — REJECTED by the
+  owner (route b). The pre-existing Q5_K/Q6_K→Q8_0 CopyAsQ8_0 dense
+  mechanism is untouched (out of scope, resident-proven).
 - Version bump / tag / registry — owner-owned surfaces, untouched.
 

@@ -40,6 +40,14 @@ struct FlavorFormat {
       return {256, 98};
     case core::GgmlType::kIQ3_S:
       return {256, 110};
+    // Byte counts cross-checked against the host geometry authority
+    // (qwen4exp_ggml_stubs.h: IQ1_S -> 50, IQ1_M -> 56; ggml_blck_size
+    // -> 256 for both) and ds41's expert_block_bytes table. Inert until
+    // claim+binder+kernel land per type (§8 items 3–5, no half-states).
+    case core::GgmlType::kIQ1_S:
+      return {256, 50};
+    case core::GgmlType::kIQ1_M:
+      return {256, 56};
     case core::GgmlType::kIQ4_XS:
       return {256, 136};
     case core::GgmlType::kQ4_0:

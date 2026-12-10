@@ -266,8 +266,14 @@ struct Binder {
     const std::string p = "blk." + std::to_string(il) + ".";
     const std::uint64_t hidden = c.hidden_size;
     const std::uint64_t hc_dim = c.HcDim();
+    // IQ4_XS/Q4_K join the dense list AS-STORED (route b, owner
+    // 2026-12-10: "quants are all about using less memory" — no
+    // CopyAsQ8_0 re-encode): they require the host's dense MMQ entries
+    // (gufo feat/ista-dense-kernels) to execute; Q5_K/Q6_K keep the
+    // existing device-Q8_0 mechanism.
     const auto dense = {GgmlType::kQ8_0, GgmlType::kQ5_K, GgmlType::kQ6_K,
-                        GgmlType::kBF16, GgmlType::kF16,  GgmlType::kF32};
+                        GgmlType::kBF16, GgmlType::kF16,  GgmlType::kF32,
+                        GgmlType::kIQ4_XS, GgmlType::kQ4_K};
 
     l.hc_attn = Mixer(p + "hc_attn", c, true);
     l.hc_ffn = Mixer(p + "hc_ffn", c, true);

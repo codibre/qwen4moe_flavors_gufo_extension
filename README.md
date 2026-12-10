@@ -140,8 +140,55 @@ runtime-tested. † = the IQ2-pair caveat above.
 Q2_0 (ggml type 42) has no geometry in `FormatOf`/`FlavorFormatOf` and no
 n-gram row decoder — a hard bind fail, not a slowdown. The TODO §5 upstream
 patch (PLE binder += Q5_0/Q5_1 with row decoding) would unblock all three
-upstream-blocked rows. The mmproj files (BF16/F16) are host-handled vision
-projectors, out of module scope; both repos publish them.
+upstream-blocked rows. The mmproj files (BF16/F16) are host-handled vision projectors, out of module scope; both repos publish them.
+
+## Sibling-repo compatibility — SC117 abliterated-UD + ISTA GSQ-RCO (probed 2026-12-10)
+
+Two more Qwen4-35B-A3B GGUF families, probed with the same method (HTTP
+Range headers via the vendored `scripts/gguf_range_probe.py`; gates re-read
+at gufo `main@4b577b51`; the ISTA censuses cross-check 911/911 against the
+repo's own published per-tensor allocation files). Per-file evidence:
+[docs/FLAVORS.md](docs/FLAVORS.md).
+
+**Testing scope (read first): no file from either repo has been run.**
+Every verdict below is header/gate analysis. The only proven cell of this
+extension remains Uncensored AD-IQ4_XS (llama-swap, 2026-12-05/06); "not
+run" means exactly that.
+
+### SC117/Qwen4-35B-A3B-abliterated-UD-GGUF — nine tiers
+
+The unsloth UD ladder, tensor-transplant abliterated (834/912 tensors
+byte-identical to official unsloth; the 78 abliterated tensors are L8–L33
+residual-stream writes requantized back to their original types).
+
+| Tier(s) | Verdict | Why |
+|---|---|---|
+| UD-Q4_K_XL | **in-tree native** | container-identical (911/911 name+shape+type, same sizes both shards) to this box's resident unsloth UD-Q4_K_XL — values differ, files not byte-identical; the SC117 file itself not run |
+| UD-Q6_K_XL · UD-Q8_K_XL | **in-tree native** | every type inside the in-tree bind lists and the execution whitelist at `4b577b51` (Q6_K experts: tiled `q6_K_moe_raw` + non-gated `moe_vec`; UD-Q8_K_XL's BF16 MTP experts and BF16 dense are named in the host's own upload code); not run |
+| UD-Q5_K_XL | **blocked upstream** | in-tree probe claims it (experts whitelisted); PLE **Q5_1** fails the host PLE binder — the TODO §5 patch would fix; the module never sees the file |
+| UD-IQ4_XS · UD-Q4_K_M | **this module — bindable incl. MTP** | IQ experts → module claims; the only gap was token_embd **Q5_K**, admitted bind-side (the device copy rides the host's existing `CopyAsQ8_0`; no module-side conversion — pending owner review against the as-stored rule); blk.40 = the resident-proven Q5_K MTP block; not run |
+| UD-Q2_K_XL · UD-Q3_K_XL | **this module — trunk-bindable today** | every trunk type in the binder lists + kernel enum; **MTP blocked**: blk.40 is Q4_K and no host re-encode/dense decode path exists for it (TODO §1 correction) — serve without `--mtp-model`; not run |
+| UD-IQ2_XS | **this module — claimed; bind blocked** † | IQ2_XS×48 experts: binder list + kernel arms absent (the † caveat); blk.40 Q4_K too |
+
+### ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF — four tiers
+
+Non-uniform GSQ/RCO allocations (arXiv 2604.18556 / 2605.00649); the n-gram
+PLE ships as a separate file that the repo README links as shard 2 (the
+established split convention — its BF16/Q8_0 table binds fine). token_embd
+BF16 in every build.
+
+| Tier | Verdict | Why |
+|---|---|---|
+| IQ3_S · IQ3_XXS · Q2_K_XL · IQ2_S | **this module — claimed; bind blocked** | the probe claims all four (IQ2_S/IQ3_S trunk experts); bind fails on: IQ2_XS/IQ2_XXS †, IQ1_S/IQ1_M experts (no geometry/kernel anywhere), **IQ4_XS/Q4_K dense attention tensors** (no binder entry, no dense decode path), Q5_K output (IQ2_S tier), Q4_K blk.40 MTP. Full gap inventory: docs/FLAVORS.md |
+
+† — the IQ2-pair caveat above. "Claimed; bind blocked" follows the matrix
+convention: these files fail *after* a successful claim and there is no
+failover, so they stay unserved until the gaps close. The `mtp_patch/`
+directories in both repos target llama.cpp-side MTP patching of pre-2026-12-07
+downloads; the published shard-1 files already carry the synced `blk.40`
+(verified present in every header probed here), and gufo reads the embedded
+block natively — no patch step applies. The mmproj files are host-handled
+vision projectors, out of module scope, as in both AtomicChat repos.
 
 ## Architecture
 
@@ -254,6 +301,7 @@ this module does not use them.
 extension.json          manifest (depends qwen4_35b_a3b; provider qwen4moe-flavors)
 extension.cmake         host-dependent targets (full intended source list)
 scripts/build.sh        guarded module build + install
+scripts/gguf_range_probe.py  range-limited GGUF header probe (evidence tooling; docs/FLAVORS.md)
 qwen4moe/format.hpp        flavor geometry (verified block sizes) + FlavorState
 qwen4moe/probe.{hpp,cpp}   claim predicate (complete)
 docs/FLAVORS.md         per-file probe evidence + gate citations

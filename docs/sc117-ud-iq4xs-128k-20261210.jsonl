@@ -1,0 +1,1 @@
+{"depth_target": 131072, "attempt": 0, "sent_chars": 670206, "prompt_tokens": 131048, "prefill_tps": 1721.7258934475865, "decode_tps": 54.401641580415024, "completion_tokens": 4, "finish_reason": "length", "cache_reuse": "none", "draft_tokens": 2, "draft_tokens_accepted": 2, "wall_s": 192.2, "cold_load_in_window": true}

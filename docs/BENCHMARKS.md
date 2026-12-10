@@ -74,3 +74,51 @@ Identity note: the project was renamed q435b_flavors →
 qwen4moe_flavors (repo `codibre/qwen4moe_flavors_gufo_extension`)
 before this release; the no-MTP table above predates the rename and
 was measured with the same tree modulo identity tokens.
+
+## 128k cell — SC117 UD-IQ4_XS via qwen4moe_flavors, embedded nextn (2026-12-10)
+
+Artifact: `SC117/Qwen4-35B-A3B-abliterated-UD-GGUF` **UD-IQ4_XS**
+(shard-1 20,516,282,464 B + shard-2 11,520,258,240 B; sha256 verified
+against the HF LFS oids AND the repo's published SHA256SUMS.txt),
+served through llama-swap slot `sc117_iq4xs` (`--speculative mtp`, NO
+`--mtp-model`, `--context 135168 --sessions 1`, gufo dec08 binary +
+qwen4moe_flavors built from `feat/sc117-ista-compat` — carries the
+token_embd Q5_K admission; digest `1f2353b7…`, isolated
+`GUFO_EXTENSIONS_DIR=ext-store-sc117`). Harness: the one-command 128k
+runner pattern (`~/abtest/sc117-iq4xs-128k/run_128k.py`): single
+blocking request, cold load inside the window (journal
+`load_completed` receipt, 6.5 s, `speculative=mtp`), `cache_reuse=none`
+validated, self-heal at end. Raw records:
+`docs/sc117-ud-iq4xs-128k-20261210.jsonl`,
+`docs/sc117-ud-iq4xs-witness-20261210.json`.
+
+| target | prompt_tokens | prefill t/s | decode t/s | wall s | draft acc/tok |
+|-------:|--------------:|------------:|-----------:|-------:|--------------:|
+| 131,072 | 131,048 | 1,721.7 | 54.4 | 192.2 | 2/2 |
+
+Notes:
+
+- **First gufo serve of a SC117 artifact — and the runtime proof of the
+  token_embd Q5_K admission** (the binder commit on this branch):
+  UD-IQ4_XS stores its embedding in Q5_K, which the module refuses at
+  bind without that admission. The device copy rides the runtime's
+  *existing* `CopyAsQ8_0` upload (Q5_K arm) — no module-side conversion
+  anywhere in the path.
+- blk.40 is the resident-class Q5_K MTP block; it bound from the
+  artifact's own nextn tensors and drafted 2/2 in the bench pass.
+- Versus the 2026-12-08 AD-IQ4_XS cell (1,637.3 t/s, same harness
+  family): nominally +5.2% — a single cold cell, not a paired A/B, so
+  read it as "on par to slightly above baseline". Wall times are not
+  comparable across cells (the earlier cell carried a cold first disk
+  read of the 35 GB artifact); prefill t/s is the server-reported
+  metric in both.
+- Content witness (preflight #4): a cold unique-nonce prompt echoed the
+  string exactly and ended `finish_reason=stop` (169 tokens total;
+  `content` + `reasoning_content` captured in
+  `content-witness-v2.json`). The first witness run burned its
+  64-token budget entirely on reasoning — the slots run gufo's default
+  `thinking=on`; harness artifact, fixed with a 512-token budget.
+- ISTA GSQ-RCO tiers (IQ3_S / IQ3_XXS downloaded and sha256-verified,
+  same day) are **not** servable: bind-blocked on IQ1_*/IQ2_XS/IQ2_XXS
+  experts and IQ4_XS/Q4_K dense attention (TODO §7/§8). The numbers
+  above are SC117 only; no ISTA file has been run.

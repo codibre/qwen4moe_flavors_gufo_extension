@@ -220,7 +220,7 @@ except UD-Q8_K_XL (BF16). PLE = shard-2 type.
 | UD-Q6_K_XL | 30,450,999,392 | Q6_K×120 | Q8_0 | Q8_0 | Q8_0 | Q8_0 | **in-tree native** — gate analysis; not run |
 | UD-Q8_K_XL | 40,530,169,952 | Q8_0×120 | Q8_0 | Q8_0 | Q8_0 | BF16 | **in-tree native** — the host's upload code names this container (BF16 MTP experts → CopyAsQ8_0; BF16×322 trunk dense → HalfProjection); not run |
 | UD-Q5_K_XL | 27,838,636,640 | Q5_K×64 Q6_K×56 | Q6_K | Q8_0 | **Q5_1** | Q6_K | **blocked upstream** — in-tree probe claims it (experts whitelisted); PLE Q5_1 fails the host PLE binder `{IQ4_NL,Q8_0,BF16}`; the module never sees the file (TODO §5 patch would fix) |
-| UD-IQ4_XS | 20,516,282,464 | IQ4_XS×80 Q4_K×40 | **Q5_K** | Q6_K | IQ4_NL | Q5_K | **module — bindable incl. MTP** with the token_embd Q5_K admission (binder commit); not run |
+| UD-IQ4_XS | 20,516,282,464 | IQ4_XS×80 Q4_K×40 | **Q5_K** | Q6_K | IQ4_NL | Q5_K | **module — PROVEN 2026-12-10** (128k cell: 1,721.7 t/s @ 131,048, MTP 2/2, nonce witness `stop`; docs/BENCHMARKS.md) |
 | UD-Q4_K_M | 23,664,328,800 | IQ4_XS×16 Q4_K×48 Q5_K×48 Q6_K×8 | **Q5_K** | Q8_0 | IQ4_NL | Q5_K | **module — bindable incl. MTP** with the same admission; not run |
 | UD-Q2_K_XL | 16,161,538,144 | IQ3_XXS×80 IQ3_S×24 IQ4_XS×16 | IQ4_NL | Q6_K | IQ4_NL | **Q4_K** | **module — trunk-bindable today; MTP blocked**; not run |
 | UD-Q3_K_XL | 19,360,743,520 | IQ3_S×48 IQ4_XS×32 Q4_K×40 | IQ4_NL | Q6_K | IQ4_NL | **Q4_K** | **module — trunk-bindable today; MTP blocked**; not run |

@@ -3,6 +3,7 @@
 #include <charconv>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <optional>
 #include <string>
 #include <unistd.h>
@@ -15,9 +16,13 @@ namespace {
 
 // Diagnostic witness (module-load diagnostics reference): the router's
 // stderr relay can swallow child output entirely, so every probe verdict
-// lands in an append-only file that survives the journal. Remove or gate
-// before the release build.
+// lands in an append-only file that survives the journal. Gated behind
+// GUFO_QWEN4MOE_DIAG like the registration witness (provider.cpp), so
+// release probes stay silent; set it to capture the witness.
 void Diag(const std::string& line) {
+  if (::getenv("GUFO_QWEN4MOE_DIAG") == nullptr) {
+    return;
+  }
   if (std::FILE* f = std::fopen("/tmp/qwen4moe-module.log", "a")) {
     std::fprintf(f, "[probe %d] %s\n", static_cast<int>(::getpid()),
                  line.c_str());

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.1 — decode-step log-flood fix (issue #3)
+
+- **Ungated `[MOD-DECODE]` device printf removed** from
+  `DecodeRoutesKernel` (issue #3): it fired once per decode-step launch
+  — ~15 lines per generated token, 11,280 lines for a 735-token probe —
+  swamping the journald telemetry stream gufo deployments parse
+  per-request fields from. Removed rather than gated (the issue offered
+  both): the printed fields (tok/slot pointers, slots, k, E) are a strict
+  subset of the host-side `QWEN4MOE_ROUTE_DBG` witness, which is
+  throttled, capture-safe, and adds max_id/bad_ids/pad_total/max_at and
+  the write counts. The kernel doc comment now records the
+  no-device-printf rule.
+- **`[PADW-MOD]` printf removed** from the same kernel: a one-off
+  NaN-hunt remnant (row-123 trigger), ungated like its sibling.
+- **Probe diagnostic witness gated** (`probe.cpp`'s `Diag()`) behind
+  `GUFO_QWEN4MOE_DIAG=1`, completing 0.2.0's gating, which only covered
+  `provider.cpp`'s registration witness — probe verdicts no longer
+  append to `/tmp/qwen4moe-module.log` on release builds.
+
+No behavior change beyond logging: routing kernels, binding, claim
+surface and scratch layout untouched. Debug paths preserved
+(`QWEN4MOE_ROUTE_DBG`, `QWEN4MOE_NAN`, `GUFO_QWEN4MOE_DIAG`).
+
 ## 0.2.0 — shared-engine era re-port (gufo v0.41.0+; issue #1)
 
 - **Re-port onto the post-refactor tree** (gufo #1628, released in

@@ -44,10 +44,26 @@ extensions" — same philosophy). Extensions:
   outside them). This is load-time conversion of a 248320×2048 table
   (~500 MB) and must be called out explicitly against the native-as-stored
   rule before implementation.
+  Update 2026-12-10: `Q5_K` (not Q4_0) was admitted to the binder list for
+  the SC117 UD-IQ4_XS/UD-Q4_K_M rungs — bind-side only; the device copy
+  rides the runtime's *existing* `CopyAsQ8_0` (guard + `EncodeRowsAsQ8`
+  already carry Q5_K; the same path re-encodes every IQ4_NL/Q6_K embedding
+  in-tree today), so no module-side conversion is added. Flagged for owner
+  review against the as-stored rule anyway (PR body). Q4_0 stays refused;
+  the as-stored embedding route question is still open.
 - MTP: IQ3_S/IQ4_XS nextn is `Q8_0` → host `MtpWeights::Bind` works
-  unchanged. IQ2_XXS/IQ2_XS nextn eh_proj/hc_head is `Q4_K` → extend the
-  MTP dense list in the module's `BindMtp` (`Q4_K ∈ FormatOf`, just not in
-  the host's `{Q8_0,Q6_K,BF16,F16,F32}`).
+  unchanged. ~~IQ2_XXS/IQ2_XS nextn eh_proj/hc_head is `Q4_K` → extend the
+  MTP dense list in the module's `BindMtp`~~ **Correction 2026-12-10: a
+  binder-list-only Q4_K extension is NOT execution-safe.** The runtime's
+  MTP upload re-encodes Q5_K only (`SplitMtpProjection`, `Stack`,
+  `CopyF32`→`UploadWidened`); a Q4_K draft tensor would upload as-is and
+  meet dense kernels that decode neither Q4_K nor Q5_K/Q6_K (the re-encode
+  arms exist precisely because of that). A Q4_K blk.40 (AtomicChat IQ2
+  pair, SC117 UD-Q2_K_XL/UD-Q3_K_XL/UD-IQ2_XS, all four ISTA GSQ-RCO
+  tiers) would bind and then fail — or worse — at draft time. Proper fix:
+  upstream Q4_K→Q8_0 re-encode for MTP rows, or a module-side dense flavor
+  route. Until then these artifacts serve trunk-only (no `--mtp-model`);
+  a requested MTP block fails cleanly at bind.
 - Shard layout/locations: keep the runtime's ( GGUF reader handles shards).
 
 ## 2. `qwen4moe/weight_source.{hpp,cpp}` — WeightSource implementation
@@ -106,7 +122,8 @@ Small, benefits everyone, NOT this module (in-tree claims those files
 first): PLE binder list += `Q5_0`/`Q5_1` with n-gram row decoding
 (`DequantizeQ5_0`/`DequantizeQ5_1` already exported), `FormatOf` +=
 `Q5_0 {32,22}`, `NgramTable::Open` decoder table += the two types. Then
-AD-Q4_K_M/AD-Q5_K_M are native.
+AD-Q4_K_M/AD-Q5_K_M are native. The same patch would unblock SC117
+UD-Q5_K_XL (shard-2 PLE Q5_1 — probed 2026-12-10, docs/FLAVORS.md).
 
 ## 6. Build + run cells (owner-gated)
 
@@ -120,3 +137,40 @@ AD-Q4_K_M/AD-Q5_K_M are native.
    pair (no speculative). Cold unique-nonce run cell each; finite logits;
    only then mark matrix cells measured.
 5. Heretic slot swap (owner decides quant + download).
+6. Sibling-repo candidates (probed 2026-12-10, docs/FLAVORS.md — owner
+   decides downloads): SC117 UD-IQ4_XS / UD-Q4_K_M (trunk + MTP; require
+   the token_embd Q5_K binder commit to survive owner review), then UD-Q2_K_XL
+   / UD-Q3_K_XL **trunk-only** (no `--mtp-model` — blk.40 Q4_K, §1
+   correction). ISTA GSQ-RCO tiers are not candidates until §7 lands.
+
+## 7. Sibling-repo gap inventory (SC117 abliterated-UD + ISTA GSQ-RCO, 2026-12-10)
+
+Evidence and per-tier verdicts: docs/FLAVORS.md. No run cells — nothing
+from either repo has been served.
+
+- **SC117 UD-IQ2_XS**: IQ2_XS×48 experts — the † gap (binder expert list +
+  kernel `WeightType` + codebook arms). Same work as §3's IQ2 pair.
+- **SC117 UD-Q2_K_XL / UD-Q3_K_XL**: trunk-bindable today (zero code);
+  MTP blocked on blk.40 Q4_K — §1 correction (needs an upstream re-encode
+  arm or a module-side dense route, not a binder-list edit).
+- **SC117 UD-Q5_K_XL**: upstream-blocked on PLE Q5_1 — §5's patch fixes
+  it; afterwards the in-tree provider serves it and the module never sees
+  the file.
+- **ISTA GSQ-RCO (all four tiers)**: claimed, bind-blocked on, in
+  increasing order of work: (a) IQ2_XS/IQ2_XXS † gap; (b) IQ1_S/IQ1_M
+  experts — no geometry, claim entry, binder entry or kernel anywhere
+  (llama.cpp's kgrid1024/kvalues_iq1s/kvalues_iq1m are not vendored here);
+  (c) IQ4_XS/Q4_K *dense* attention tensors (attn_qkv_gate, ssm_out,
+  attn_q, attn_output; 22–55/tier) — outside every binder dense list and
+  no dense decode path exists (host dense kernels: Q8_0/F16/BF16/F32 +
+  Q5_K/Q6_K via upload re-encode; the module's flavor route is
+  expert-only); (d) output.weight Q5_K (IQ2_S tier) — one-line list
+  addition once (a)–(c) close (the host upload already accepts Q5_K);
+  (e) blk.40 Q4_K MTP (§1 correction). What already works: claim gate,
+  token_embd BF16, the n-gram PLE file convention (BF16/Q8_0 both bind;
+  link the ngram file as `-00002-of-00002.gguf` per the repo README),
+  output_hc BF16 mixers, F32 norms.
+- **No action needed**: SC117 UD-Q4_K_XL (container-identical to the
+  resident), UD-Q6_K_XL, UD-Q8_K_XL — in-tree native by gate analysis
+  (header-verified, not run; UD-Q4_K_XL rests on the resident's proven
+  service, values differ).

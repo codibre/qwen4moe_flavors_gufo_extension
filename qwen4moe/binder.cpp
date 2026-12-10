@@ -430,14 +430,21 @@ bool BindQwen4moeTrunk(const core::GgufReader& reader, ModelWeights* weights,
     }
     w.config.vocab_size = static_cast<std::uint32_t>(info->dimensions[1]);
   }
-  // The runtime's own token_embd list. Q4_0 (the IQ2 ladder rungs) is
-  // deliberately NOT admitted: the owner forbids load-time conversion, and
-  // this module has no as-stored embedding route yet — those artifacts
-  // stay unserved until one exists (TODO.md).
+  // The runtime's token_embd list, plus Q5_K: the SC117 abliterated-UD
+  // rungs UD-IQ4_XS / UD-Q4_K_M store the embedding in Q5_K. The addition
+  // is bind-side only — the device copy rides the runtime's *existing*
+  // CopyAsQ8_0 upload, whose guard and EncodeRowsAsQ8 already carry Q5_K
+  // (the same path re-encodes every IQ4_NL/Q6_K embedding in-tree today,
+  // the resident UD-Q4_K_XL included). No module-side conversion is added.
+  // Q4_0 (the AtomicChat IQ2 ladder rungs) is deliberately NOT admitted:
+  // the owner forbids load-time conversion, and this module has no
+  // as-stored embedding route yet — those artifacts stay unserved until one
+  // exists (TODO.md §1).
   w.token_embd =
       b.Get("token_embd.weight", c.hidden_size, c.vocab_size, 1,
-            {GgmlType::kQ8_0, GgmlType::kIQ4_NL, GgmlType::kQ6_K,
-             GgmlType::kBF16, GgmlType::kF16, GgmlType::kF32});
+            {GgmlType::kQ8_0, GgmlType::kIQ4_NL, GgmlType::kQ5_K,
+             GgmlType::kQ6_K, GgmlType::kBF16, GgmlType::kF16,
+             GgmlType::kF32});
   w.output =
       b.Get("output.weight", c.hidden_size, c.vocab_size, 1, dense, false);
   if (w.output.empty()) {

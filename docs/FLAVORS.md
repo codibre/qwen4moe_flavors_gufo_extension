@@ -35,6 +35,16 @@ Shared metadata (all files, from shard 1 where sharded):
   `{Q4_K,Q5_K,Q5_1,Q8_0}` (`qwen4exp_mmq.hip.cpp:355`). IQ experts fail
   BOTH tiers even though the vendored MMQ carries IQ tile layouts.
 
+**Re-read 2026-12-10 at gufo `main@4b577b51`** (the module's 0.2.0 era) —
+current state, for the sibling-repo sections below: the expert binder list
+also carries `BF16` (host comment: UD-Q8_K_XL ships BF16 routed experts in
+its MTP block, re-encoded as Q8_0 at upload); the tiled expert switch
+gained `Q6_K` (`qwen4exp_mmq_q6_K_moe_raw`); `moe_vector_projection`
+accepts `Q6_K` when non-gated (the gated fused path stays
+`{Q4_K,Q5_K,Q8_0}`); `CopyAsQ8_0`'s guard and `EncodeRowsAsQ8` carry an
+explicit `Q5_K` arm. The probe whitelist, `FormatOf` and the PLE binder
+list are unchanged. The tables above remain as dated (`ea6831f`).
+
 ## Per-build results
 
 ### AD-IQ2_XXS (23,139,428,640 B, file_type 19) — MODULE
@@ -163,6 +173,161 @@ Notes:
   through the host reader.
 - Testing scope: no base-repo file has been run. The only proven cell of
   this extension remains Uncensored AD-IQ4_XS (2026-12-05/06).
+
+## SC117/Qwen4-35B-A3B-abliterated-UD-GGUF (probed 2026-12-10)
+
+Direct tensor-transplant abliteration of the unsloth UD ladder (repo card:
+834/912 tensors byte-identical to official unsloth; the 78 residual-stream
+write projections in L8–L33 are requantized after abliteration back to the
+exact original per-layer GGML types; all nine shard-1 files carry the
+2026-12-07 official MTP `blk.40` sync). Nine tiers × 2 shards (shard-2 =
+the PLE table alone), plus `mmproj-BF16.gguf` (host-handled vision
+projector, out of module scope) and a rank-2 LoRA (not a gufo serving
+path). Probed with the vendored range probe (`scripts/gguf_range_probe.py`,
+24 MiB windows, non-206 Range refused); gates re-read at gufo
+`main@4b577b51` (deltas vs `ea6831f`: see the note above). Repo sha
+`57285de7` (2026-12-09).
+
+Shared metadata (all nine shard-1 headers): the full claim-gate block —
+arch `qwen4exp` / embd 2048 / block_count 41 / nextn 1 / expert_count 256
+(8 used) / expert_ff 512 / ctx 1048576 — passes everywhere; 911 tensors per
+shard-1, `split.tensors.count` 912 (shard-2 carries
+`per_layer_token_embd.weight` [128, 160003584] alone).
+
+### Container identity with the resident model (UD-Q4_K_XL)
+
+UD-Q4_K_XL shard-1 is 911/911 identical (name+shape+type) to the resident
+unsloth UD-Q4_K_XL shard this box serves in-tree today — 24,719,106,144 B
+both — and shard-2 matches likewise (11,520,258,240 B, PLE IQ4_NL [128,
+160003584]). The files are **not** byte-identical: 78 tensors differ in
+value (the abliteration). The in-tree verdict for UD-Q4_K_XL rests on the
+resident's proven service path, not on a run of the SC117 file; the module
+binds as-stored and never interprets values beyond quantization decoding,
+so the claim/bind surface is unaffected either way.
+
+### Per-tier results
+
+Trunk experts = 120 tensors (40 layers × 3). blk.40 = the 30-tensor MTP
+block (17 quant + 11 F32 + 2 BF16 indexer), uniform across all tiers
+except UD-Q8_K_XL (BF16). PLE = shard-2 type.
+
+| Tier | shard-1 (B) | Trunk experts | token_embd | output | PLE (s2) | blk.40 | Verdict |
+|---|---|---|---|---|---|---|---|
+| UD-Q4_K_XL | 24,719,106,144 | Q4_K×48 Q5_K×48 Q6_K×24 | IQ4_NL | Q6_K | IQ4_NL | Q5_K | **in-tree native** — container-identical to the resident; SC117 file itself not run |
+| UD-Q6_K_XL | 30,450,999,392 | Q6_K×120 | Q8_0 | Q8_0 | Q8_0 | Q8_0 | **in-tree native** — gate analysis; not run |
+| UD-Q8_K_XL | 40,530,169,952 | Q8_0×120 | Q8_0 | Q8_0 | Q8_0 | BF16 | **in-tree native** — the host's upload code names this container (BF16 MTP experts → CopyAsQ8_0; BF16×322 trunk dense → HalfProjection); not run |
+| UD-Q5_K_XL | 27,838,636,640 | Q5_K×64 Q6_K×56 | Q6_K | Q8_0 | **Q5_1** | Q6_K | **blocked upstream** — in-tree probe claims it (experts whitelisted); PLE Q5_1 fails the host PLE binder `{IQ4_NL,Q8_0,BF16}`; the module never sees the file (TODO §5 patch would fix) |
+| UD-IQ4_XS | 20,516,282,464 | IQ4_XS×80 Q4_K×40 | **Q5_K** | Q6_K | IQ4_NL | Q5_K | **module — bindable incl. MTP** with the token_embd Q5_K admission (binder commit); not run |
+| UD-Q4_K_M | 23,664,328,800 | IQ4_XS×16 Q4_K×48 Q5_K×48 Q6_K×8 | **Q5_K** | Q8_0 | IQ4_NL | Q5_K | **module — bindable incl. MTP** with the same admission; not run |
+| UD-Q2_K_XL | 16,161,538,144 | IQ3_XXS×80 IQ3_S×24 IQ4_XS×16 | IQ4_NL | Q6_K | IQ4_NL | **Q4_K** | **module — trunk-bindable today; MTP blocked**; not run |
+| UD-Q3_K_XL | 19,360,743,520 | IQ3_S×48 IQ4_XS×32 Q4_K×40 | IQ4_NL | Q6_K | IQ4_NL | **Q4_K** | **module — trunk-bindable today; MTP blocked**; not run |
+| UD-IQ2_XS | 12,954,108,000 | IQ2_S×56 **IQ2_XS×48** IQ3_XXS×16 | IQ4_NL | Q6_K | IQ4_NL | **Q4_K** | **module — claimed; bind blocked** † (IQ2_XS outside binder expert list + kernel enum; blk.40 Q4_K too) |
+
+Notes:
+
+- "Q4_K_M" branding is misleading: UD-Q4_K_M carries IQ4_XS on 16 expert
+  tensors → the in-tree probe rejects it → module artifact (the
+  AD-Q4_K_M-Compact-v2 pattern). UD-Q4_K_XL is all-whitelisted → in-tree.
+- UD-IQ4_XS / UD-Q4_K_M blk.40 is identical to the resident's MTP block
+  (Q5_K experts×3 + Q5_K×14 + F32×11 + BF16×2), resident-proven with MTP
+  (the #1454 arms ran UD-Q4_K_XL+MTP natively). Their only bind gap was
+  token_embd Q5_K — admitted bind-side; the device copy rides the
+  runtime's existing `CopyAsQ8_0` upload (guard + `EncodeRowsAsQ8`
+  already carry Q5_K; the same path re-encodes every IQ4_NL/Q6_K embedding
+  in-tree today, the resident included). Flagged for owner review against
+  the as-stored rule (PR body); Q4_0 remains refused (TODO §1).
+- UD-Q2_K_XL / UD-Q3_K_XL / UD-IQ2_XS blk.40 is Q4_K: the host's MTP
+  upload re-encodes Q5_K only (`SplitMtpProjection`, `Stack`,
+  `CopyF32`→`UploadWidened`) and the dense kernels decode neither Q4_K nor
+  Q5_K/Q6_K — a binder-list-only Q4_K extension would bind and then meet
+  an undecodable device type (TODO §1 correction). Trunk-only serving
+  (no `--mtp-model`) is unaffected — MTP is opt-in at serve time, and a
+  requested MTP block fails cleanly at bind.
+- Expert-trio routing: UD-IQ4_XS is IQ4_XS/Q4_K on every trunk layer →
+  every trio routes through the module's kernels (kIQ4_XS/kQ4_K arms,
+  AD-IQ4_XS-proven). UD-Q4_K_M mixes: 8 IQ4_XS/Q5_K trios route
+  module-side, 32 Q4_K/Q5_K/Q6_K trios stay on the host MMQ path (Q6_K:
+  tiled `q6_K_moe_raw` + non-gated `moe_vec` at `4b577b51`; the resident's
+  own Q6_K×24 experts are served in-tree today).
+- UD-Q5_K_XL is the one tier whose *experts* would bind in-tree (Q5_K/Q6_K
+  whitelisted) — it dies on the PLE table only. Same class as AtomicChat
+  AD-Q5_K_M/AD-Q6-Quality; TODO §5 is the fix, not this module.
+- The repo's `mtp_patch/` directory (`apply_mtp_patch.py` + per-tier
+  `.bin`) ships the 2026-12-07 official MTP sync artifacts; the published
+  shard-1 files already carry the synced `blk.40` (card: 30/30 MTP
+  matched, ±0 B — confirmed present in all nine shard-1 headers here), and
+  gufo reads the embedded block natively (nextn rule) — no patch step
+  applies.
+- Shard-2 PLE types: IQ4_NL for six tiers, Q5_1 for UD-Q5_K_XL (the
+  upstream block; 15,360,344,256 B), Q8_0 for UD-Q6_K_XL/UD-Q8_K_XL
+  (21,760,487,616 B).
+
+## ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF (probed 2026-12-10)
+
+Non-uniform GSQ/RCO allocations of Qwen4-35B-A3B (per-tensor quant types
+chosen by gradient search under a size budget; arXiv 2604.18556 /
+2605.00649, IST-DASLab). Four tiers × 2 shards, where shard-2 is the
+shared n-gram PLE table shipped separately — `ngram/Qwen4-35B-A3B-ngram-BF16.gguf`
+(40,960,917,696 B) or `-ngram-Q8_0.gguf` (21,760,487,616 B); the repo
+README instructs linking it as `-00002-of-00002.gguf`, the same split
+convention as the AtomicChat split-ple artifacts (`split.tensors.count`
+912 ✓, shard-2 = `per_layer_token_embd.weight` [128, 160003584]).
+token_embd is BF16 in every build. Probed with the vendored range probe;
+every shard-1 wire census cross-checks **911/911 against the repo's own
+per-tensor allocation files** (`tensor-allocation/*.rco-allocation.txt`) —
+name+type, zero diffs on all four tiers (the allocation files are
+published, so this evidence is durable). Repo sha `5ad37d06` (2026-12-08).
+
+Shared metadata: the same claim-gate block as every other artifact
+(`qwen4exp`/2048/41/nextn 1/256 experts (8 used)/512 expert_ff/ctx 1M).
+The module's probe claims all four tiers (IQ2_S/IQ3_S/IQ3_XXS trunk
+experts ∈ flavor encodings); the in-tree probe rejects all four.
+
+### Per-tier results
+
+| Tier | shard-1 (B) | Trunk experts (bindable ✓ / blocked) | token_embd | output | PLE | blk.40 | Verdict |
+|---|---|---|---|---|---|---|---|
+| IQ3_S (3.50 bpw) | 16,613,949,728 | ✓ IQ3_S×91 IQ3_XXS×16 IQ2_S×5 · IQ2_XS×2 IQ2_XXS×4 † IQ1_M×2 ✗ | BF16 | Q6_K | ngram ✓ | Q4_K | **claimed; bind blocked** |
+| IQ3_XXS (3.25) | 15,537,914,144 | ✓ IQ3_S×66 IQ3_XXS×10 IQ2_S×22 · IQ2_XS×9 IQ2_XXS×11 † IQ1_M×2 ✗ | BF16 | Q6_K | ngram ✓ | Q4_K | **claimed; bind blocked** |
+| Q2_K_XL (3.00) | 14,462,927,136 | ✓ IQ3_S×44 IQ3_XXS×5 IQ2_S×28 · IQ2_XS×19 IQ2_XXS×21 † IQ1_S×3 ✗ | BF16 | Q6_K | ngram ✓ | Q4_K | **claimed; bind blocked** |
+| IQ2_S (2.75) | 13,386,391,840 | ✓ IQ3_S×30 IQ3_XXS×2 IQ2_S×15 · IQ2_XS×28 IQ2_XXS×33 † IQ1_M×6 IQ1_S×6 ✗ | BF16 | **Q5_K** | ngram ✓ | Q4_K | **claimed; bind blocked** |
+
+Trunk dense in every tier: Q8_0×280–286, Q5_K×23–39, Q6_K×2–13, BF16×73,
+F32×323 — all bindable — plus **IQ4_XS×10–36 and Q4_K×12–19 on dense
+attention tensors** (`attn_qkv_gate`, `ssm_out`, `attn_q`, `attn_output`),
+which no binder list admits and no decode path exists for. blk.40 is the
+uniform 30-tensor Q4_K MTP block in all four tiers.
+
+### Bind gap inventory (what "support" would require, in work order)
+
+1. **IQ2_XS / IQ2_XXS experts** — the known † gap: `format.hpp` geometry +
+   claim predicate exist; the binder expert list, kernel `WeightType` and
+   the codebook arms do not. TODO §3 work (2–33 tensors/tier).
+2. **IQ1_S / IQ1_M experts** — no geometry, no claim entry, no binder
+   entry, no kernel: a new codebook family (llama.cpp's kgrid1024 /
+   kvalues_iq1s / kvalues_iq1m are not vendored here). 2–6 tensors per
+   tier, but each blocks its tier alone.
+3. **IQ4_XS / Q4_K dense attention tensors** (22–55 per tier) — outside
+   every binder dense list (host and module), and no dense decode path
+   exists for them anywhere: the host's dense kernels decode
+   Q8_0/F16/BF16/F32 (+ Q5_K/Q6_K via upload re-encode), and the module's
+   flavor route is expert-only (`RouteFlavorExperts`; `RejectFormat`
+   refuses format_state outside stage-run projections). Needs a dense
+   flavor route or upstream dense IQ4_XS/Q4_K decode.
+4. **output.weight Q5_K** (IQ2_S tier only) — outside the output dense
+   list; a one-line list addition once 1–3 close (the host upload already
+   accepts Q5_K via `CopyAsQ8_0`).
+5. **blk.40 Q4_K MTP** (all tiers) — the §1 correction blocker: no host
+   re-encode for Q4_K draft tensors.
+
+What already works for these artifacts: the claim gate, token_embd BF16,
+the n-gram PLE file convention (BF16 and Q8_0 are both in the PLE lists and
+the host `NgramTable::Open` reads them natively), the `output_hc` BF16
+mixers and the F32 norms. **No tier of this repo is servable today, and
+nothing here has been run** — the verdicts are bind-surface analysis. The
+repo's `mtp-patch/patch_mtp.py` (SHA-256-checked) targets pre-2026-12-07
+downloads; the published files already carry the synced `blk.40` (present
+in all four shard-1 headers, confirmed here).
 
 ## Cross-checks
 

@@ -23,6 +23,39 @@
   (was: append to /tmp on every load — the code's own "remove or gate
   before the release build" marker).
 
+## Unreleased — 2026-12-10: sibling-repo compatibility + token_embd Q5_K
+
+- **SC117/Qwen4-35B-A3B-abliterated-UD-GGUF + ISTA-DASLab/Qwen4-35B-A3B-
+  GSQ-RCO-GGUF compatibility analysis** — 13 artifacts range-probed
+  (`scripts/gguf_range_probe.py`, vendored), gates re-read at gufo
+  `main@4b577b51`, ISTA wire censuses cross-checked 911/911 against the
+  repo's own published allocation files. Verdicts (header/gate analysis
+  only — **no run cells; nothing from either repo has been served**):
+  SC117 UD-Q4_K_XL is container-identical to the resident-proven unsloth
+  build (in-tree native; values differ, not byte-identical); UD-Q6_K_XL /
+  UD-Q8_K_XL in-tree native; UD-Q5_K_XL upstream-blocked (PLE Q5_1 — TODO
+  §5); UD-IQ4_XS / UD-Q4_K_M module-bindable incl. MTP with the admission
+  below; UD-Q2_K_XL / UD-Q3_K_XL trunk-bindable today (MTP blocked on
+  blk.40 Q4_K); UD-IQ2_XS claimed; bind blocked †. All four ISTA tiers
+  claimed and bind-blocked (IQ1_*/IQ2_XXS/IQ2_XS experts, IQ4_XS/Q4_K
+  dense attention, Q5_K output, Q4_K MTP) — gap inventory in
+  docs/FLAVORS.md + TODO §7.
+- **token_embd Q5_K admitted** (binder.cpp — separate commit, pending
+  owner review against the as-stored rule, easy to drop): UD-IQ4_XS /
+  UD-Q4_K_M store the embedding in Q5_K. Bind-side only — the device copy
+  rides the runtime's *existing* `CopyAsQ8_0` upload (its guard and
+  `EncodeRowsAsQ8` already carry Q5_K; the same path re-encodes every
+  IQ4_NL/Q6_K embedding in-tree today, the resident UD-Q4_K_XL included).
+  No module-side conversion is added. Q4_0 remains refused (TODO §1).
+- **TODO §1 correction**: the planned "MTP dense list += Q4_K" is not
+  execution-safe as a binder-only change — the host's MTP upload re-encodes
+  Q5_K only and the dense kernels decode neither Q4_K nor Q5_K/Q6_K, so a
+  Q4_K draft block would bind and then meet an undecodable device type.
+  Tracked as an upstream re-encode / module dense-route item instead.
+- **Vendored `scripts/gguf_range_probe.py`** — the evidence tooling behind
+  the tables (the previous FLAVORS.md probe citations pointed at scratch
+  paths that get pruned).
+
 ## Docs — 2026-12-06 (post-0.1.0; no code change, release pin unchanged)
 
 - **Base-repo compatibility analysis**: probed all 28 published weight

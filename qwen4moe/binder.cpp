@@ -184,7 +184,11 @@ struct Binder {
     // Q5_K / Q6_K (the model file's own MTP block) are re-encoded as Q8_0
     // at upload — the runtime's own policy, not this module's.
     const auto mixer_types = {GgmlType::kQ8_0, GgmlType::kQ5_K, GgmlType::kQ6_K,
-                              GgmlType::kBF16, GgmlType::kF16,  GgmlType::kF32};
+                              GgmlType::kBF16, GgmlType::kF16,  GgmlType::kF32,
+                              // As-stored Q4_K MTP mixer (ISTA GSQ-RCO blk.40,
+                              // route b): binds here and runs through the host's
+                              // Dense() Q4_K kernel, never the Q8_0 fast paths.
+                              GgmlType::kQ4_K};
     m.norm = Get(prefix + "_norm.weight", hc_dim, 1, 1, {GgmlType::kF32});
     // Newer converters write [down | inject] as one weight, since both read
     // the same normalized streams.

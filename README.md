@@ -23,8 +23,8 @@ runtime, which refuses them by design.
 
 ## Supported models (0.3.0)
 
-Verified end-to-end on stock gufo `main@ae4e23d5` (Extension API 0.3.86),
-served through llama-swap with MTP on (2026-12-10):
+Verified end-to-end on stock gufo `main@09ab80f1` (Extension API 0.3.88),
+served through llama-swap with MTP on (2026-12-11):
 
 | Model | Artifact (shards) | MTP | Witness decode · draft acceptance |
 |---|---|---|---|
@@ -220,7 +220,7 @@ repo's own published per-tensor allocation files). Per-file evidence:
 IQ3_XXS HAVE been run.** SC117 UD-IQ4_XS first earned a 128k prefill
 cell on the dec08 binary with embedded MTP (PROVEN, same-day morning —
 numbers in [docs/BENCHMARKS.md](docs/BENCHMARKS.md)); all three were
-then re-verified end-to-end on stock gufo `ae4e23d5` + this module with
+then re-verified end-to-end on stock gufo `09ab80f1` + this module with
 the official MTP sidecar (nonces echoed exact; see Supported models
 above). Every other tier remains header/gate analysis: "not run" means
 exactly that.
@@ -236,7 +236,7 @@ residual-stream writes requantized back to their original types).
 | UD-Q4_K_XL | **in-tree native** | container-identical (911/911 name+shape+type, same sizes both shards) to this box's resident unsloth UD-Q4_K_XL — values differ, files not byte-identical; the SC117 file itself not run |
 | UD-Q6_K_XL · UD-Q8_K_XL | **in-tree native** | every type inside the in-tree bind lists and the execution whitelist at `4b577b51` (Q6_K experts: tiled `q6_K_moe_raw` + non-gated `moe_vec`; UD-Q8_K_XL's BF16 MTP experts and BF16 dense are named in the host's own upload code); not run |
 | UD-Q5_K_XL | **blocked upstream** | in-tree probe claims it (experts whitelisted); PLE **Q5_1** fails the host PLE binder — the TODO §5 patch would fix; the module never sees the file |
-| UD-IQ4_XS | **this module — PROVEN (2026-12-10)** | 128k cold prefill cell through llama-swap (`sc117_iq4xs`): **1,721.7 t/s** @ 131,048 prompt tokens, MTP draft 2/2, `cache_reuse=none`, nonce-echo content witness `finish_reason=stop` — the runtime proof of the token_embd **Q5_K** admission (bind-side; the device copy rides the host's existing `CopyAsQ8_0`, no module-side conversion — pending owner review against the as-stored rule). Re-verified on stock gufo `ae4e23d5` with the official sidecar MTP the same evening. Harness + numbers: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
+| UD-IQ4_XS | **this module — PROVEN (2026-12-10)** | 128k cold prefill cell through llama-swap (`sc117_iq4xs`): **1,721.7 t/s** @ 131,048 prompt tokens, MTP draft 2/2, `cache_reuse=none`, nonce-echo content witness `finish_reason=stop` — the runtime proof of the token_embd **Q5_K** admission (bind-side; the device copy rides the host's existing `CopyAsQ8_0`, no module-side conversion — pending owner review against the as-stored rule). Re-verified on stock gufo `09ab80f1` with the official sidecar MTP (2026-12-11): 1,713.6/60.9 t/s, draft 2/2. Harness + numbers: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
 | UD-Q4_K_M | **this module — bindable incl. MTP** | same token_embd Q5_K admission path as UD-IQ4_XS (proven on its sibling rung); not run |
 | UD-Q2_K_XL · UD-Q3_K_XL | **this module — trunk-bindable today** | every trunk type in the binder lists + kernel enum; blk.40 is Q4_K → embedded MTP unsupported on stock gufo; **use the official sidecar** (`--mtp-model`, see MTP usage) or serve trunk-only; not run |
 | UD-IQ2_XS | **this module — claimed; bind blocked** † | IQ2_XS expert arms + binder entries now exist (§8 port, 0.3.0); the rung was not re-verified — Q4_0 token_embd/PLE may still trip the as-stored refusal (docs/FLAVORS.md); blk.40 Q4_K → sidecar per MTP usage; not run |
@@ -250,7 +250,7 @@ BF16 in every build.
 
 | Tier | Verdict | Why |
 |---|---|---|
-| IQ3_S · IQ3_XXS | **this module — verified in 0.3.0** | served end-to-end on stock gufo `ae4e23d5` 2026-12-10: scattered IQ4_XS/Q4_K dense attention rides the module's dense flavor route; MTP via the official unsloth sidecar (embedded blk.40 Q4_K is a stock-gufo `DenseBatch` limitation — see MTP usage above) |
+| IQ3_S · IQ3_XXS | **this module — verified in 0.3.0** | served end-to-end on stock gufo `09ab80f1` 2026-12-11: scattered IQ4_XS/Q4_K dense attention rides the module's dense flavor route; MTP via the official unsloth sidecar (embedded blk.40 Q4_K is a stock-gufo `DenseBatch` limitation — see MTP usage above) |
 | Q2_K_XL · IQ2_S | this module — claimed; unverified in 0.3.0 | expert arms for IQ2_XXS/IQ2_XS/IQ1_S/IQ1_M + the dense route + sidecar MTP are in place; these rungs were not bind-verified or served in 0.3.0 (the FLAVORS inventory still lists Q5_K output at the IQ2_S tier); blk.40 Q4_K → sidecar per MTP usage. Gap inventory: docs/FLAVORS.md + TODO §7 |
 
 † — the IQ2-pair caveat above. "Claimed; bind blocked" follows the matrix

@@ -16,19 +16,40 @@
 - **Q4_K MTP mixers admitted** — binder mixer_types += Q4_K, so ISTA's
   as-stored Q4_K blk.40 mixers bind; the TODO §1 dense/MTP gap closes
   module-side.
-- **Issue #3 log hygiene (cherry-picks)** — ungated decode-step device
-  printfs removed; the probe diagnostic witness gated behind
-  GUFO_QWEN4MOE_DIAG. No missing logs, no log floods.
-- **Stock-gufo verification + official sidecar MTP (2026-12-10)** —
-  SC117 UD-IQ4_XS, ISTA IQ3_S and ISTA IQ3_XXS verified end-to-end on
-  stock gufo `main@ae4e23d5` (clean build, no base changes) through
-  llama-swap with the official unsloth MTP sidecar
-  (`mtp-Qwen4-35B-A3B-Q8_0.gguf` via `--mtp-model`): nonce-echo content
-  witnesses exact, `finish=stop`, MTP draft acceptance 74.9–79.5%,
-  decode 86.4–97.2 t/s. Embedded blk.40 Q4_K MTP hits a known stock-gufo
-  `DenseBatch` limitation (no wide Q4_K arm at prompt width); README
-  "MTP usage" documents the sidecar as the recommended mode for every
-  model and why the extension will not invest in embedded Q4_K MTP.
+- **Module-owned F16 conversion buffer — 131k prefill crash fix** — the
+  Linear route's F32→F16 activation conversion wrote into the host's
+  shared `x_half` (carved per scratch as `T * max_half_cols`). ISTA's
+  `ssm_out` projection is 4096 wide; on the final 131k pass (2792 rows)
+  the conversion needed 22.9 MB but that scratch's `x_half` was only
+  ~18 MB — a deterministic HSA write fault (`device_lost`, HTTP 503) at
+  `hx+18.0MB`. The module now converts Linear activations into its own
+  F16 scratch sized for the widest pass (`max_batch * max_bound_cols`,
+  ~117 MB) via a new `ConvertF32ToF16` kernel; host `HalfRows` stays as
+  the fallback for out-of-buffer shapes. Extension-side only — zero gufo
+  base changes. SC117 is unaffected (`ssm_out` Q8_0 → host-native). All
+  three 131k cells are GREEN with this (verification below).
+- **Issue #3 log hygiene** —
+  removed the ungated `[MOD-DECODE]`/`[PADW-MOD]` device printfs from
+  `DecodeRoutesKernel` (they flooded journald with ~15 lines per decode
+  step; the fields are a strict subset of the throttled, capture-safe
+  `QWEN4MOE_ROUTE_DBG` witness); gated `probe.cpp`'s diagnostic witness
+  behind `GUFO_QWEN4MOE_DIAG=1`, completing 0.2.0's gating. No behavior
+  change beyond logging — routing kernels, binding, claim surface and
+  scratch layout untouched; debug paths preserved (`QWEN4MOE_ROUTE_DBG`,
+  `QWEN4MOE_NAN`, `GUFO_QWEN4MOE_DIAG`).
+- **Stock-gufo verification + official sidecar MTP** — SC117 UD-IQ4_XS,
+  ISTA IQ3_S and ISTA IQ3_XXS verified end-to-end on stock gufo
+  `main@09ab80f1` (clean build, no base changes) through llama-swap with
+  the official unsloth MTP sidecar (`mtp-Qwen4-35B-A3B-Q8_0.gguf` via
+  `--mtp-model`). All three pass the full 131k cold-prefill cell
+  (`cache_reuse=none`, draft 2/2, cold-load receipt): ISTA IQ3_S
+  **1555.5/54.5**, SC117 **1713.6/60.9**, ISTA IQ3_XXS **1503.4/53.6**
+  t/s (prefill/decode). Nonce-echo content witnesses exact
+  (`finish=stop`, MTP draft acceptance 74.9–79.5%). Embedded blk.40 Q4_K
+  MTP hits a known stock-gufo `DenseBatch` limitation (no wide Q4_K arm
+  at prompt width); README "MTP usage" documents the sidecar as the
+  recommended mode for every model and why the extension will not invest
+  in embedded Q4_K MTP.
 
 - **SC117/Qwen4-35B-A3B-abliterated-UD-GGUF + ISTA-DASLab/Qwen4-35B-A3B-
   GSQ-RCO-GGUF compatibility analysis** — 13 artifacts range-probed
@@ -85,29 +106,6 @@
   today, and the dense-attention + MTP Q4_K gaps are unaffected. Also
   notes the SC117 repo sha moving `57285de7` → `79a1c6ec` (README-only;
   weight sizes unchanged).
-
-## 0.2.1 — decode-step log-flood fix (issue #3)
-
-- **Ungated `[MOD-DECODE]` device printf removed** from
-  `DecodeRoutesKernel` (issue #3): it fired once per decode-step launch
-  — ~15 lines per generated token, 11,280 lines for a 735-token probe —
-  swamping the journald telemetry stream gufo deployments parse
-  per-request fields from. Removed rather than gated (the issue offered
-  both): the printed fields (tok/slot pointers, slots, k, E) are a strict
-  subset of the host-side `QWEN4MOE_ROUTE_DBG` witness, which is
-  throttled, capture-safe, and adds max_id/bad_ids/pad_total/max_at and
-  the write counts. The kernel doc comment now records the
-  no-device-printf rule.
-- **`[PADW-MOD]` printf removed** from the same kernel: a one-off
-  NaN-hunt remnant (row-123 trigger), ungated like its sibling.
-- **Probe diagnostic witness gated** (`probe.cpp`'s `Diag()`) behind
-  `GUFO_QWEN4MOE_DIAG=1`, completing 0.2.0's gating, which only covered
-  `provider.cpp`'s registration witness — probe verdicts no longer
-  append to `/tmp/qwen4moe-module.log` on release builds.
-
-No behavior change beyond logging: routing kernels, binding, claim
-surface and scratch layout untouched. Debug paths preserved
-(`QWEN4MOE_ROUTE_DBG`, `QWEN4MOE_NAN`, `GUFO_QWEN4MOE_DIAG`).
 
 ## 0.2.0 — shared-engine era re-port (gufo v0.41.0+; issue #1)
 

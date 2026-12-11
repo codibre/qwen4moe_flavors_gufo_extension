@@ -1,6 +1,7 @@
 #include "qwen4moe/stages.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 
@@ -20,6 +21,41 @@ namespace {
 
 std::size_t Align4(std::size_t n) { return (n + 3U) & ~std::size_t{3}; }
 
+// QWEN4MOE_SYNC diagnostics: HSA async faults (memory faults, hangs) surface
+// at the next stream synchronization — hipGetLastError alone misses them.
+// When enabled, synchronize after every kernel launch this module makes
+// (directly or via ctx.defaults), so the fault attributes to the launch site
+// that just returned. Diagnostic only; the env gate is off in production.
+bool SyncDbgEnabled() {
+  static const bool on = std::getenv("QWEN4MOE_SYNC") != nullptr;
+  return on;
+}
+
+void SyncCheck(const char* site, int layer, std::uint32_t ntok,
+               std::uint32_t rows, std::uint32_t cols, hipStream_t stream) {
+  if (!SyncDbgEnabled()) {
+    return;
+  }
+  static std::atomic<long> oks{0};
+  const hipError_t e = hipStreamSynchronize(stream);
+  if (e != hipSuccess) {
+    std::fprintf(stderr,
+                 "[qwen4moe-sync] FAULT site=%s layer=%d ntok=%u rows=%u "
+                 "cols=%u sync=%s\n",
+                 site, layer, ntok, rows, cols, hipGetErrorString(e));
+    std::fflush(stderr);
+    return;
+  }
+  const long n = oks.fetch_add(1);
+  if (n < 30 || (n % 2000) == 0) {
+    std::fprintf(stderr,
+                 "[qwen4moe-sync] ok#%ld site=%s layer=%d ntok=%u rows=%u "
+                 "cols=%u\n",
+                 n, site, layer, ntok, rows, cols);
+    std::fflush(stderr);
+  }
+}
+
 // Scratch layout: the device tile map, then the route-compaction maps the
 // Linear/LinearGroup route needs (it has no MoeScratch to borrow). Sizes
 // are the worst case over passes (every pass is narrower than
@@ -30,7 +66,8 @@ struct Sizes {
   std::size_t down_rows_entries = 0;
   std::size_t slot_rows_max = 0;
   std::size_t dense_ids_entries = 0;
-};
+  std::size_t conv_half_entries = 0;
+  };
 
 Sizes ComputeSizes(const fn::Limits& limits) {
   Sizes s;
@@ -53,6 +90,27 @@ Sizes ComputeSizes(const fn::Limits& limits) {
   // The dense identity route reads its zeroed id map over slot_rows entries;
   // the bound is the same one BuildRoute/BuildDenseRoute check against.
   s.dense_ids_entries = rows;
+  // Widest flavor Linear activation conversion. The ssm_out input is 4096
+  // wide on Qwen4-35B-A3B; scan the dense projections the module runs so the
+  // module-owned conversion buffer covers the widest pass without
+  // hardcoding a width. The host's x_half (T * max_half_cols, carved per
+  // executor scratch) can be smaller than a wide conversion on the scratch a
+  // pass actually runs on, so the Linear path converts into this buffer.
+  std::size_t max_cols = 0;
+  for (const fn::Layer& l : limits.layers) {
+    for (const fn::TensorId id :
+         {fn::TensorId::kSsmIn, fn::TensorId::kSsmQkv, fn::TensorId::kSsmGate,
+          fn::TensorId::kSsmOut, fn::TensorId::kAttnQkv, fn::TensorId::kAttnQ,
+          fn::TensorId::kAttnK, fn::TensorId::kAttnV, fn::TensorId::kAttnOut,
+          fn::TensorId::kIndexerQ, fn::TensorId::kIndexerK}) {
+      const fn::Tensor t = l.tensor(id);
+      if (!t.empty()) {
+        max_cols = std::max(max_cols, static_cast<std::size_t>(t.cols()));
+      }
+    }
+  }
+  s.conv_half_entries = static_cast<std::size_t>(limits.max_batch) *
+                        std::max<std::size_t>(max_cols, 1);
   return s;
 }
 
@@ -65,7 +123,8 @@ public:
            Align4((s.expert_max + 1) * sizeof(std::int32_t)) +
            Align4(s.expert_max * sizeof(std::int32_t)) +
            s.down_rows_entries * 2 * sizeof(std::int32_t) +
-           Align4(s.dense_ids_entries * sizeof(std::int32_t));
+           Align4(s.dense_ids_entries * sizeof(std::int32_t)) +
+           Align4(s.conv_half_entries * sizeof(__half));
   }
 
   bool Attach(const fn::Attachment& attachment, std::string* error) override {
@@ -93,6 +152,8 @@ public:
     rows_slot_lin_ = reinterpret_cast<std::int32_t*>(p);
     p += Align4(sizes_.dense_ids_entries * sizeof(std::int32_t));
     dense_ids_ = reinterpret_cast<std::int32_t*>(p);
+    p += Align4(sizes_.dense_ids_entries * sizeof(std::int32_t));
+    conv_half_ = reinterpret_cast<__half*>(p);
     (void)error;
     return true;
   }
@@ -195,6 +256,8 @@ public:
       }
       return false;
     }
+    SyncCheck("dense_tiles", ctx.layer.index(), ctx.n_tokens, slot_rows, 0,
+              ctx.stream);
     return true;
   }
 
@@ -225,14 +288,41 @@ public:
     // count in a context copy.
     fn::StageContext act = ctx;
     act.n_tokens = in.rows;
-    const auto hx = static_cast<const __half*>(
-        ctx.defaults.HalfRows(act, in.x, w.cols()));
+    // Convert into the module's own F16 scratch. The host HalfRows writes the
+    // executor's x_half (T * max_half_cols); a wide flavor conversion (the
+    // 4096-wide ssm_out input) can exceed the x_half of the scratch a pass
+    // actually runs on — the 131k ISTA prefill overflowed a narrow scratch's
+    // x_half there. The module buffer is sized for the widest pass
+    // (max_batch * max bound cols), so the conversion always stays in bounds.
+    // Fall back to the host path for shapes beyond it.
+    const std::size_t conv =
+        static_cast<std::size_t>(in.rows) * static_cast<std::size_t>(w.cols());
+    const __half* hx = nullptr;
+    if (conv <= sizes_.conv_half_entries && conv_half_ != nullptr) {
+      wmma::ConvertF32ToF16(in.x, conv_half_, conv, ctx.stream);
+      hx = conv_half_;
+    } else {
+      hx = static_cast<const __half*>(
+          ctx.defaults.HalfRows(act, in.x, w.cols()));
+    }
     if (hx == nullptr) {
       if (ctx.error != nullptr && ctx.error->empty()) {
         *ctx.error = "qwen4moe: missing F16 activation rows for the flavor linear";
       }
       return false;
     }
+    if (SyncDbgEnabled()) {
+      std::fprintf(stderr,
+                   "[qwen4moe-sync] HALF layer=%d ntok=%u rows=%u cols=%u "
+                   "slots=%u x=%p hx=%p w=%p fmt=%p\n",
+                   ctx.layer.index(), ctx.n_tokens, in.rows, w.cols(),
+                   in.slots, (const void*)in.x, (const void*)hx,
+                   (const void*)w.data(),
+                   (const void*)w.format_state());
+      std::fflush(stderr);
+    }
+    SyncCheck("lin_half_rows", ctx.layer.index(), ctx.n_tokens, in.rows,
+              w.cols(), ctx.stream);
     const auto weight_type =
         static_cast<wmma::WeightType>(FlavorType(w.format_state()));
     // slots == 1 means the activations are already per slot (the down
@@ -249,6 +339,8 @@ public:
       return false;
     }
     NanLaunchCheck("lin_gemm", ctx.layer.index());
+    SyncCheck("lin_gemm", ctx.layer.index(), ctx.n_tokens, in.rows, w.rows(),
+              ctx.stream);
     if (NanDbgEnabled())
       NanScanF32(out, static_cast<std::size_t>(in.rows) * in.slots * w.rows(),
                  in.slots == 1 ? "M" : "m", ctx.layer.index(), ctx.n_tokens,
@@ -407,6 +499,8 @@ public:
     }
     shared_pre_done_ = false;
     NanLaunchCheck("shared_expert", ctx.layer.index());
+    SyncCheck("shared_expert", ctx.layer.index(), ctx.n_tokens, 0, 0,
+              ctx.stream);
     if (ctx.n_tokens == 0) {
       if (routing.overlap && !ctx.defaults.JoinSide(ctx)) return false;
       static const bool no_half2 = std::getenv("QWEN4MOE_NO_HALFDOWN") != nullptr;
@@ -441,9 +535,13 @@ public:
     }
     ctx.defaults.CompactRoutes(ctx, routing);
     NanLaunchCheck("compact_routes", ctx.layer.index());
+    SyncCheck("compact_routes", ctx.layer.index(), ctx.n_tokens, 0, 0,
+              ctx.stream);
     const auto* hx = static_cast<const __half*>(
         ctx.defaults.HalfRows(ctx, x, gate.cols()));
     NanLaunchCheck("half_rows", ctx.layer.index());
+    SyncCheck("trio_half_rows", ctx.layer.index(), ctx.n_tokens, ctx.n_tokens,
+              gate.cols(), ctx.stream);
     if (hx == nullptr) {
       if (ctx.error->empty()) {
         *ctx.error = "qwen4moe: no F16 activation rows for the flavor experts";
@@ -478,6 +576,8 @@ public:
       // vector route, so fill the bucket maps the wide way first.
       ctx.defaults.CompactRoutes(ctx, routing);
       NanLaunchCheck("compact_routes_narrow", ctx.layer.index());
+      SyncCheck("compact_routes_narrow", ctx.layer.index(), ctx.n_tokens, rows,
+                static_cast<std::uint32_t>(capacity), ctx.stream);
     }
     if (ctx.n_tokens <= 16 &&
         std::getenv("QWEN4MOE_DEFAULT_VERIFY") != nullptr) {
@@ -494,6 +594,8 @@ public:
                          routing.scratch.rows_slot, rows, used, experts,
                          ctx.stream);
       NanLaunchCheck("decode_routes", ctx.layer.index());
+    SyncCheck("decode_routes", ctx.layer.index(), ctx.n_tokens, rows,
+              static_cast<std::uint32_t>(capacity), ctx.stream);
     }
     if (NanDbgEnabled() &&
         (capacity > sizes_.tiles_entries || tiles_overage-- <= 0)) {
@@ -507,6 +609,8 @@ public:
     wmma::RoutedTiles(routing.scratch.expert_counts, tiles_, experts,
                       tile_rows, capacity, ctx.stream);
     NanLaunchCheck("routed_tiles", ctx.layer.index());
+    SyncCheck("routed_tiles", ctx.layer.index(), ctx.n_tokens, rows,
+              static_cast<std::uint32_t>(capacity), ctx.stream);
 
     const auto gate_type =
         static_cast<wmma::WeightType>(FlavorType(gate.format_state()));
@@ -528,6 +632,8 @@ public:
       return false;
     }
     NanLaunchCheck("gate_gemm", ctx.layer.index());
+    SyncCheck("gate_gemm", ctx.layer.index(), ctx.n_tokens, rows, gate.rows(),
+              ctx.stream);
     static const bool scratch_zero =
         std::getenv("QWEN4MOE_SCRATCH_ZERO") != nullptr;
     if (scratch_zero) {
@@ -551,6 +657,8 @@ public:
       return false;
     }
     NanLaunchCheck("up_gemm", ctx.layer.index());
+    SyncCheck("up_gemm", ctx.layer.index(), ctx.n_tokens, rows, up.rows(),
+              ctx.stream);
     // The down GEMM reads the SwiGLU output the up projection staged at the
     // global routing-slot rows; the kernel indexes activations by slot
     // (rows_slot doubles as the input map, matching the host's own route).
@@ -569,6 +677,8 @@ public:
       return false;
     }
     NanLaunchCheck("down_gemm", ctx.layer.index());
+    SyncCheck("down_gemm", ctx.layer.index(), ctx.n_tokens, rows, down.rows(),
+              ctx.stream);
     if (NanDbgEnabled()) {
       NanScanF32(routing.scratch.gate,
                  static_cast<std::size_t>(rows) * gate.rows(), "gate",
@@ -584,6 +694,8 @@ public:
     static const bool no_half = std::getenv("QWEN4MOE_NO_HALFDOWN") != nullptr;
     ctx.defaults.MoeEpilogue(ctx, routing, out, !no_half);
     NanLaunchCheck("epilogue", ctx.layer.index());
+    SyncCheck("epilogue", ctx.layer.index(), ctx.n_tokens, rows, 0,
+              ctx.stream);
     if (NanDbgEnabled()) {
       if (ctx.n_tokens <= 8) {
         NanScanF32(x, static_cast<std::size_t>(ctx.n_tokens) * gate.cols(),
@@ -606,6 +718,7 @@ private:
  std::int32_t* rows_token_lin_{nullptr};
  std::int32_t* rows_slot_lin_{nullptr};
  std::int32_t* dense_ids_{nullptr};
+ __half* conv_half_{nullptr};
  std::uint32_t route_tile_rows_{16};
  std::uint32_t route_capacity_{0};
  bool route_vacuous_{false};

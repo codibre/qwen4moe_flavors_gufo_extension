@@ -1,5 +1,7 @@
 #include "qwen4moe/kernels/rows.hpp"
 
+#include <hip/hip_fp16.h>
+
 #include <cstdio>
 #include <cstdlib>
 
@@ -163,6 +165,46 @@ void DecodeRoutes(const std::int32_t* ids, std::uint32_t* counts,
     }
     ++calls;
   }
+}
+
+namespace {
+
+/// Vectorized F32 -> F16 for the Linear activation conversion: four elements
+/// per thread (float4 load, four half stores), scalar tail for the remainder.
+__global__ void ConvertF32ToF16Kernel(const float* __restrict__ x,
+                                      __half* __restrict__ out,
+                                      std::size_t count) {
+  const std::size_t i =
+      (static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x) * 4;
+  if (i >= count) {
+    return;
+  }
+  if (i + 3 < count) {
+    const float4 v = *reinterpret_cast<const float4*>(x + i);
+    out[i + 0] = __float2half(v.x);
+    out[i + 1] = __float2half(v.y);
+    out[i + 2] = __float2half(v.z);
+    out[i + 3] = __float2half(v.w);
+  } else {
+    for (std::size_t k = i; k < count; ++k) {
+      out[k] = __float2half(x[k]);
+    }
+  }
+}
+
+}  // namespace
+
+void ConvertF32ToF16(const float* x, void* out, std::size_t count,
+                     hipStream_t stream) {
+  if (x == nullptr || out == nullptr || count == 0) {
+    return;
+  }
+  constexpr unsigned kThreads = 256;
+  const std::size_t groups = (count + 3) / 4;
+  const unsigned blocks =
+      static_cast<unsigned>((groups + kThreads - 1) / kThreads);
+  ConvertF32ToF16Kernel<<<blocks, kThreads, 0, stream>>>(
+      x, reinterpret_cast<__half*>(out), count);
 }
 
 }  // namespace gufo::ext::qwen4moe::wmma

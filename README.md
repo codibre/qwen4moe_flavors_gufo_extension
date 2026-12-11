@@ -21,6 +21,70 @@ runtime, which refuses them by design.
 > that. Base-repo compatibility (probed 2026-12-06) is documented below
 > the matrix.
 
+## Supported models (0.3.0)
+
+Verified end-to-end on stock gufo `main@ae4e23d5` (Extension API 0.3.86),
+served through llama-swap with MTP on (2026-12-10):
+
+| Model | Artifact (shards) | MTP | Witness decode · draft acceptance |
+|---|---|---|---|
+| SC117 abliterated-UD | `UD-IQ4_XS` (2) | sidecar (recommended); embedded fallback | 97.2 t/s · 79.5% |
+| ISTA-DASLab GSQ-RCO | `IQ3_S` (2 + ngram PLE) | **sidecar required** | 86.4 t/s · 76.4% |
+| ISTA-DASLab GSQ-RCO | `IQ3_XXS` (2 + ngram PLE) | **sidecar required** | 86.8 t/s · 74.9% |
+
+AtomicChat AD-IQ4_XS (0.1.0/0.2.0) remains served by this module; its
+embedded MTP works as before. 131k cold-prefill benchmark cells for all
+three: [docs/BENCHMARKS.md](docs/BENCHMARKS.md). Witness figures are
+short-form correctness probes (nonce echo), not benchmark cells.
+
+## MTP usage — read this before filing an issue
+
+The provider declares `speculative_defaults = mtp`, so artifacts served by
+this module get MTP **by default**. Per family:
+
+**Recommended mode for every model here: the sidecar.** One 2.0 GB file
+serves every Qwen4-35B-A3B trunk in this extension, whatever its
+quantization:
+
+```bash
+# one-time download
+hf download unsloth/Qwen4-35B-A3B-GGUF \
+    MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf --local-dir .
+
+gufo serve llm --model <model-shard-1.gguf> --speculative mtp \
+    --mtp-model mtp-Qwen4-35B-A3B-Q8_0.gguf --context 135168
+```
+
+**Why we don't use default (embedded) MTP — and why we won't invest in
+it:**
+
+1. *It doesn't work where it matters.* Every ISTA GSQ-RCO tier (and
+   SC117 UD-Q2_K_XL / UD-Q3_K_XL, the AtomicChat IQ2 pair) embeds their
+   MTP block (`blk.40`) as **Q4_K**. Stock gufo's batched dense path
+   (`DenseBatch`) has no Q4_K arm above decode width, and the MTP draft
+   catch-up runs it at prompt width — so embedded MTP fails on the first
+   request with `unsupported qwen4exp embedding format`. The extension
+   cannot fix this from module side: those draft tensors are produced
+   host-side and reject flavor binding. A base-side fix would mean new
+   wide-row quantized kernels inside gufo — against this project's
+   extension-only architecture. Not an investment we will make.
+2. *The sidecar is faster anyway.* The official Q8_0 sidecar runs
+   entirely on stock-supported paths at higher draft precision: our
+   witnesses measured 86–97 t/s decode with 75–80% draft acceptance, and
+   the MTP head is trunk-quantization agnostic — acceptance holds across
+   trunk quants. Where embedded MTP does work (SC117 UD-IQ4_XS, whose
+   `blk.40` is Q5_K and rides the runtime's re-encode), it stays a
+   supported fallback, but the sidecar is the recommended mode for
+   uniformity and throughput.
+
+Without `--mtp-model` (and without `--speculative mtp`), every model here
+also serves trunk-only — that always works today.
+
+Rule of thumb: `blk.40` in Q8_0/Q5_K/Q6_K → embedded MTP works as a
+fallback. `blk.40` in Q4_K → sidecar required. An issue saying "default
+MTP doesn't work for ISTA" is the known stock-gufo limitation above, not
+a module defect — the sidecar command is the fix.
+
 ## Verdict matrix (verified 2026-12-05)
 
 Method: HTTP-Range GGUF header probes of every published weight file
@@ -150,12 +214,13 @@ at gufo `main@4b577b51`; the ISTA censuses cross-check 911/911 against the
 repo's own published per-tensor allocation files). Per-file evidence:
 [docs/FLAVORS.md](docs/FLAVORS.md).
 
-**Testing scope (read first): no ISTA file has been run. The SC117
-files were header/gate-analyzed at probe time; UD-IQ4_XS gained a 128k
-prefill run cell on 2026-12-10 (PROVEN — numbers in
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md)). Every other verdict below is
-analysis.** The only other proven cell of this extension remains
-Uncensored AD-IQ4_XS (llama-swap, 2026-12-05/06); "not run" means
+**Testing scope (updated 2026-12-10): SC117 UD-IQ4_XS and ISTA IQ3_S /
+IQ3_XXS HAVE been run.** SC117 UD-IQ4_XS first earned a 128k prefill
+cell on the dec08 binary with embedded MTP (PROVEN, same-day morning —
+numbers in [docs/BENCHMARKS.md](docs/BENCHMARKS.md)); all three were
+then re-verified end-to-end on stock gufo `ae4e23d5` + this module with
+the official MTP sidecar (nonces echoed exact; see Supported models
+above). Every other tier remains header/gate analysis: "not run" means
 exactly that.
 
 ### SC117/Qwen4-35B-A3B-abliterated-UD-GGUF — nine tiers
@@ -169,9 +234,9 @@ residual-stream writes requantized back to their original types).
 | UD-Q4_K_XL | **in-tree native** | container-identical (911/911 name+shape+type, same sizes both shards) to this box's resident unsloth UD-Q4_K_XL — values differ, files not byte-identical; the SC117 file itself not run |
 | UD-Q6_K_XL · UD-Q8_K_XL | **in-tree native** | every type inside the in-tree bind lists and the execution whitelist at `4b577b51` (Q6_K experts: tiled `q6_K_moe_raw` + non-gated `moe_vec`; UD-Q8_K_XL's BF16 MTP experts and BF16 dense are named in the host's own upload code); not run |
 | UD-Q5_K_XL | **blocked upstream** | in-tree probe claims it (experts whitelisted); PLE **Q5_1** fails the host PLE binder — the TODO §5 patch would fix; the module never sees the file |
-| UD-IQ4_XS | **this module — PROVEN (2026-12-10)** | 128k cold prefill cell through llama-swap (`sc117_iq4xs`): **1,721.7 t/s** @ 131,048 prompt tokens, MTP draft 2/2, `cache_reuse=none`, nonce-echo content witness `finish_reason=stop` — the runtime proof of the token_embd **Q5_K** admission (bind-side; the device copy rides the host's existing `CopyAsQ8_0`, no module-side conversion — pending owner review against the as-stored rule). Harness + numbers: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
+| UD-IQ4_XS | **this module — PROVEN (2026-12-10)** | 128k cold prefill cell through llama-swap (`sc117_iq4xs`): **1,721.7 t/s** @ 131,048 prompt tokens, MTP draft 2/2, `cache_reuse=none`, nonce-echo content witness `finish_reason=stop` — the runtime proof of the token_embd **Q5_K** admission (bind-side; the device copy rides the host's existing `CopyAsQ8_0`, no module-side conversion — pending owner review against the as-stored rule). Re-verified on stock gufo `ae4e23d5` with the official sidecar MTP the same evening. Harness + numbers: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
 | UD-Q4_K_M | **this module — bindable incl. MTP** | same token_embd Q5_K admission path as UD-IQ4_XS (proven on its sibling rung); not run |
-| UD-Q2_K_XL · UD-Q3_K_XL | **this module — trunk-bindable today** | every trunk type in the binder lists + kernel enum; **MTP blocked**: blk.40 is Q4_K and no host re-encode/dense decode path exists for it (TODO §1 correction) — serve without `--mtp-model`; not run |
+| UD-Q2_K_XL · UD-Q3_K_XL | **this module — trunk-bindable today** | every trunk type in the binder lists + kernel enum; blk.40 is Q4_K → embedded MTP unsupported on stock gufo; **use the official sidecar** (`--mtp-model`, see MTP usage) or serve trunk-only; not run |
 | UD-IQ2_XS | **this module — claimed; bind blocked** † | IQ2_XS×48 experts: binder list + kernel arms absent (the † caveat); blk.40 Q4_K too |
 
 ### ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF — four tiers
@@ -183,7 +248,8 @@ BF16 in every build.
 
 | Tier | Verdict | Why |
 |---|---|---|
-| IQ3_S · IQ3_XXS · Q2_K_XL · IQ2_S | **this module — claimed; bind blocked** | the probe claims all four (IQ2_S/IQ3_S trunk experts); bind fails on: IQ2_XS/IQ2_XXS †, IQ1_S/IQ1_M experts (no geometry/kernel anywhere), **IQ4_XS/Q4_K dense attention tensors** (no binder entry, no dense decode path), Q5_K output (IQ2_S tier), Q4_K blk.40 MTP. Full gap inventory: docs/FLAVORS.md |
+| IQ3_S · IQ3_XXS | **this module — verified in 0.3.0** | served end-to-end on stock gufo `ae4e23d5` 2026-12-10: scattered IQ4_XS/Q4_K dense attention rides the module's dense flavor route; MTP via the official unsloth sidecar (embedded blk.40 Q4_K is a stock-gufo `DenseBatch` limitation — see MTP usage above) |
+| Q2_K_XL · IQ2_S | this module — claimed; bind blocked | remaining bind gaps: IQ2_XS/IQ2_XXS † and IQ1_S/IQ1_M expert geometry (no kernel anywhere), Q5_K output (IQ2_S tier); the dense-attention and blk.40 Q4_K gaps are closed (module dense route; sidecar MTP). Full gap inventory: docs/FLAVORS.md |
 
 † — the IQ2-pair caveat above. "Claimed; bind blocked" follows the matrix
 convention: these files fail *after* a successful claim and there is no

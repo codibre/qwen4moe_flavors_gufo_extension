@@ -162,16 +162,20 @@ struct Binder {
     return t;
   }
 
-  /// Rows [row0, row0 + n) of a bound two-dimensional tensor. Only the
-  /// fused mixer/ssm weights are sliced, whose formats the runtime sizes
-  /// itself; a flavor tensor is never sliced.
+  /// Rows [row0, row0 + n) of a bound two-dimensional tensor. The fused
+  /// attn_qkv_gate / mixer weights are sliced; the stride comes from the
+  /// same flavor-first sizing Get() used — a runtime RowBytes() is 0 for
+  /// the IQ4_XS fused tensor the runtime cannot size.
   static TensorRef Slice(const TensorRef& whole, std::uint64_t row0,
                          std::uint64_t n) {
     TensorRef t = whole;
     if (whole.empty()) {
       return t;
     }
-    const std::uint64_t offset = whole.RowBytes() * row0;
+    const Size size = SizeOf(whole.type, whole.cols);
+    const std::uint64_t row_bytes =
+        size.row_bytes != 0 ? size.row_bytes : whole.RowBytes();
+    const std::uint64_t offset = row_bytes * row0;
     t.data = static_cast<const std::uint8_t*>(whole.data) + offset;
     t.file_offset = whole.file_offset + offset;
     t.rows = n;
@@ -263,6 +267,28 @@ struct Binder {
     return true;
   }
 
+  /// Dense attention projections in a flavor encoding (the ISTA GSQ-RCO
+  /// rungs' scattered IQ4_XS/Q4_K attn_qkv_gate, ssm_out, attn_q and
+  /// attn_output): attach the FlavorState so the runtime uploads them
+  /// through this module's weight source and executes them through the
+  /// stages, whose routed kernels already decode both types at every
+  /// width. The runtime's own dense arms cannot: IQ4_XS sizes 0 (absent
+  /// from its FormatOf) and Q4_K errors above the draft-head width.
+  /// Mixers, the MTP split projection (eh_proj), the PLE table and the
+  /// embeddings are not stage-run projections — the runtime rejects a
+  /// format_state there — and keep their as-stored route. Applies to the
+  /// draft block's layer too: its Q4_K attention then runs through the
+  /// stages at draft width like any other dense flavor.
+  void RouteFlavorDense(LayerWeights& l) {
+    for (TensorRef* t : {&l.ssm_qkv, &l.ssm_gate, &l.ssm_out, &l.attn_q,
+                         &l.attn_k, &l.attn_v, &l.attn_out}) {
+      if (t->empty() || !IsFlavorDenseEncoding(t->type)) {
+        continue;
+      }
+      t->format_state = states->Add(t->type);
+    }
+  }
+
   LayerWeights Layer(const Config& c, std::uint32_t il, bool linear, bool ple,
                      bool nextn) {
     LayerWeights l;
@@ -270,11 +296,13 @@ struct Binder {
     const std::string p = "blk." + std::to_string(il) + ".";
     const std::uint64_t hidden = c.hidden_size;
     const std::uint64_t hc_dim = c.HcDim();
-    // IQ4_XS/Q4_K join the dense list AS-STORED (route b, owner
-    // 2026-12-10: "quants are all about using less memory" — no
-    // CopyAsQ8_0 re-encode): they require the host's dense MMQ entries
-    // (gufo feat/ista-dense-kernels) to execute; Q5_K/Q6_K keep the
-    // existing device-Q8_0 mechanism.
+    // IQ4_XS/Q4_K join the dense list AS-STORED (owner 2026-12-10: "quants
+    // are all about using less memory" — no CopyAsQ8_0 re-encode). The
+    // binding carries the stored bytes verbatim; RouteFlavorDense attaches
+    // the FlavorState so the runtime uploads them through this module's
+    // weight source and executes them through the routed WMMA kernels,
+    // which decode both types at every width — no quant support is added
+    // to the gufo base. Q5_K/Q6_K keep the existing device-Q8_0 mechanism.
     const auto dense = {GgmlType::kQ8_0, GgmlType::kQ5_K, GgmlType::kQ6_K,
                         GgmlType::kBF16, GgmlType::kF16,  GgmlType::kF32,
                         GgmlType::kIQ4_XS, GgmlType::kQ4_K};
@@ -391,6 +419,7 @@ struct Binder {
           Get(p + "nextn.eh_proj.weight", 2 * hidden, hidden, 1, dense);
       l.nextn_head = Mixer(p + "nextn.hc_head", c, false);
     }
+    RouteFlavorDense(l);
     return l;
   }
 };

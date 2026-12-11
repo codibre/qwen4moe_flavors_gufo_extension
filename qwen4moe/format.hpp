@@ -87,6 +87,23 @@ struct FlavorFormat {
   }
 }
 
+/// Dense (non-expert) projections the runtime's dense kernels cannot serve:
+/// IQ4_XS is absent from the runtime's FormatOf, so a device tensor of that
+/// type sizes to zero bytes; Q4_K dense errors above the draft-head width
+/// (its runtime arms are the decode GEMV and the draft-head moe_vec). The
+/// ISTA GSQ-RCO rungs scatter attention projections (attn_qkv_gate, ssm_out,
+/// attn_q, attn_output) in both. RouteFlavorDense attaches a FlavorState to
+/// them so the runtime uploads the stored bytes through this module's weight
+/// source and executes them through the routed WMMA kernels, which already
+/// decode IQ4_XS and Q4_K — as-stored, at every width, with no quant support
+/// added to the gufo base. Only stage-run projections may carry a
+/// FlavorState: the runtime's Copy/CopyF32/SplitMtpProjection reject it
+/// (rocm/device_model.cpp), so mixers, eh_proj and the PLE table keep their
+/// as-stored route.
+[[nodiscard]] constexpr bool IsFlavorDenseEncoding(core::GgmlType t) noexcept {
+  return t == core::GgmlType::kIQ4_XS || t == core::GgmlType::kQ4_K;
+}
+
 /// PLE table encodings the host NgramTable::Open refuses (it reads IQ4_NL,
 /// Q8_0, BF16) but OpenEncoded with a row decoder serves. Q5_0/Q5_1 are
 /// listed for completeness: they belong to the upstream patch for

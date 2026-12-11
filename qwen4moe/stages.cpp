@@ -29,6 +29,7 @@ struct Sizes {
   std::size_t tiles_entries = 0;
   std::size_t down_rows_entries = 0;
   std::size_t slot_rows_max = 0;
+  std::size_t dense_ids_entries = 0;
 };
 
 Sizes ComputeSizes(const fn::Limits& limits) {
@@ -49,6 +50,9 @@ Sizes ComputeSizes(const fn::Limits& limits) {
                                wmma::kRoutedTileRowsNarrow);
   s.down_rows_entries =
       rows + s.expert_max * (wmma::kRoutedTileRowsWide - 1);
+  // The dense identity route reads its zeroed id map over slot_rows entries;
+  // the bound is the same one BuildRoute/BuildDenseRoute check against.
+  s.dense_ids_entries = rows;
   return s;
 }
 
@@ -60,7 +64,8 @@ public:
            Align4(s.expert_max * sizeof(std::uint32_t)) +
            Align4((s.expert_max + 1) * sizeof(std::int32_t)) +
            Align4(s.expert_max * sizeof(std::int32_t)) +
-           s.down_rows_entries * 2 * sizeof(std::int32_t);
+           s.down_rows_entries * 2 * sizeof(std::int32_t) +
+           Align4(s.dense_ids_entries * sizeof(std::int32_t));
   }
 
   bool Attach(const fn::Attachment& attachment, std::string* error) override {
@@ -86,6 +91,8 @@ public:
     rows_token_lin_ = reinterpret_cast<std::int32_t*>(p);
     p += Align4(sizes_.down_rows_entries * sizeof(std::int32_t));
     rows_slot_lin_ = reinterpret_cast<std::int32_t*>(p);
+    p += Align4(sizes_.dense_ids_entries * sizeof(std::int32_t));
+    dense_ids_ = reinterpret_cast<std::int32_t*>(p);
     (void)error;
     return true;
   }
@@ -134,6 +141,57 @@ public:
     if (hipGetLastError() != hipSuccess) {
       if (ctx.error != nullptr && ctx.error->empty()) {
         *ctx.error = "qwen4moe: flavor tile map launch failed";
+      }
+      return false;
+    }
+    return true;
+  }
+
+  // One dense projection (a single matrix) against a LinearInput with no
+  // expert ids: the identity route. Every compact row belongs to the one
+  // matrix, so DecodeRoutes over a zeroed id map fills the same bucket maps
+  // the expert route uses: counts_[0] = slot_rows, pad_bounds_[0] = 0,
+  // rows_token[r] = rows_slot[r] = r. RoutedF16GEMM then reads activation
+  // row r (x_rows = rows_slot_lin_, slots == 1) and scatters to out row
+  // rows_slot[bucket_begin + t] = r — the dense contract, exactly.
+  bool BuildDenseRoute(const fn::StageContext& ctx, const fn::Tensor& w,
+                       const fn::LinearInput& in) {
+    if (in.slots != 1 || w.experts() != 1) {
+      if (ctx.error != nullptr && ctx.error->empty()) {
+        *ctx.error = "qwen4moe: dense flavor route expects slots=1 experts=1";
+      }
+      return false;
+    }
+    const std::uint32_t slot_rows = in.rows;
+    if (slot_rows == 0) {
+      route_vacuous_ = true;
+      return true;
+    }
+    if (slot_rows > sizes_.slot_rows_max) {
+      if (ctx.error != nullptr && ctx.error->empty()) {
+        *ctx.error = "qwen4moe: dense route exceeds its scratch";
+      }
+      return false;
+    }
+    route_vacuous_ = false;
+    if (hipMemsetAsync(dense_ids_, 0,
+                       static_cast<std::size_t>(slot_rows) *
+                           sizeof(std::int32_t),
+                       ctx.stream) != hipSuccess) {
+      if (ctx.error != nullptr && ctx.error->empty()) {
+        *ctx.error = "qwen4moe: dense route id-map reset failed";
+      }
+      return false;
+    }
+    wmma::DecodeRoutes(dense_ids_, counts_, bounds_, cursors_, rows_token_lin_,
+                       rows_slot_lin_, slot_rows, 1, 1, ctx.stream);
+    route_tile_rows_ = wmma::RoutedTileRows(slot_rows, 1);
+    route_capacity_ = wmma::RoutedTileCapacity(slot_rows, 1, route_tile_rows_);
+    wmma::RoutedTiles(counts_, tiles_, 1, route_tile_rows_, route_capacity_,
+                      ctx.stream);
+    if (hipGetLastError() != hipSuccess) {
+      if (ctx.error != nullptr && ctx.error->empty()) {
+        *ctx.error = "qwen4moe: dense route tile map launch failed";
       }
       return false;
     }
@@ -208,15 +266,28 @@ public:
     if (NanDbgEnabled()) {
       NanPassEnter();
     }
+    // A dense projection (the runtime's Dense()/DenseBatch() stage hook
+    // passes no expert ids) takes the identity route; the expert route
+    // compacts rows through ids.
+    if (in.ids == nullptr) {
+      if (!BuildDenseRoute(ctx, w, in)) {
+        return false;
+      }
+      return RoutedProjection(ctx, w, in, out);
+    }
     if (!BuildRoute(ctx, w, in)) {
       return false;
     }
     return RoutedProjection(ctx, w, in, out);
   }
 
-  // The routed gate + up pair (and the dense groups, which never carry a
-  // flavor tensor). One compaction serves the whole group; the executor
-  // runs SwiGLU over the two outputs afterwards.
+  // The routed gate + up pair, plus the runtime's dense stage groups: the
+  // ssm qkv+gate pair and the attention q/k/v triple (the executor's
+  // StageGroup hooks in executor_layers.cpp, which pass no expert ids). A
+  // flavored dense group takes the identity route; one route build serves
+  // the whole group because the bucket arrays depend only on the input
+  // width, and jobs may mix flavors with runtime formats. The executor
+  // runs SwiGLU over gated pairs afterwards.
   bool LinearGroup(const fn::StageContext& ctx,
                    std::span<const fn::LinearJob> jobs,
                    const fn::LinearInput& in) override {
@@ -228,6 +299,27 @@ public:
       for (const fn::LinearJob& job : jobs) {
         if (!ctx.defaults.Linear(ctx, job.w, in, job.out)) {
           return false;
+        }
+      }
+      return true;
+    }
+    if (in.ids == nullptr) {
+      bool route_built = false;
+      for (const fn::LinearJob& job : jobs) {
+        if (job.w.format_state() == nullptr) {
+          if (!ctx.defaults.Linear(ctx, job.w, in, job.out)) {
+            return false;
+          }
+        } else {
+          if (!route_built) {
+            if (!BuildDenseRoute(ctx, job.w, in)) {
+              return false;
+            }
+            route_built = true;
+          }
+          if (!RoutedProjection(ctx, job.w, in, job.out)) {
+            return false;
+          }
         }
       }
       return true;
@@ -513,6 +605,7 @@ private:
  std::int32_t* cursors_{nullptr};
  std::int32_t* rows_token_lin_{nullptr};
  std::int32_t* rows_slot_lin_{nullptr};
+ std::int32_t* dense_ids_{nullptr};
  std::uint32_t route_tile_rows_{16};
  std::uint32_t route_capacity_{0};
  bool route_vacuous_{false};

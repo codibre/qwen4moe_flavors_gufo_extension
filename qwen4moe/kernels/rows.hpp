@@ -6,6 +6,7 @@
 #include <hip/hip_runtime.h>
 
 #include <cstdint>
+#include <cstddef>
 
 namespace gufo::ext::qwen4moe::wmma {
 
@@ -19,6 +20,15 @@ void DecodeRoutes(const std::int32_t* ids, std::uint32_t* counts,
                   std::int32_t* rows_token, std::int32_t* rows_slot,
                   std::uint32_t slots, std::uint32_t k,
                   std::uint32_t n_experts, hipStream_t stream);
+
+/// F32 -> F16 conversion of the Linear path's activation rows, written into
+/// the module's own scratch. The host's shared x_half is carved per executor
+/// scratch (T * max_half_cols); a wide flavor conversion (the 4096-wide
+/// ssm_out input on Qwen4-35B-A3B) can exceed the x_half of the scratch a
+/// pass actually runs on, so the module converts into a buffer sized for the
+/// widest pass instead of relying on the host's.
+void ConvertF32ToF16(const float* x, void* out, std::size_t count,
+                     hipStream_t stream);
 
 }  // namespace gufo::ext::qwen4moe::wmma
 

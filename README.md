@@ -69,15 +69,14 @@ it:**
    host-side and reject flavor binding. A base-side fix would mean new
    wide-row quantized kernels inside gufo — against this project's
    extension-only architecture. Not an investment we will make.
-2. *The sidecar is the mode that works for those tiers — not a speed
-   claim.* The official Q8_0 sidecar runs entirely on stock-supported
-   paths, and the MTP head is trunk-quantization agnostic: one sidecar
-   file serves every Qwen4-35B-A3B trunk regardless of the trunk's
-   quant. We do **not** claim a decode-speed advantage over embedded MTP;
-   the sidecar is the recommended mode because embedded MTP is
-   unavailable on the Q4_K tiers (point 1) and it keeps one uniform path.
-   Where embedded MTP does work (SC117 UD-IQ4_XS, whose `blk.40` is Q5_K
-   and rides the runtime's re-encode), it stays a supported fallback.
+2. *The sidecar is the mode that works for those tiers.* The official
+   Q8_0 sidecar runs entirely on stock-supported paths, and the MTP head
+   is trunk-quantization agnostic: one sidecar file serves every
+   Qwen4-35B-A3B trunk regardless of the trunk's quant. The sidecar is
+   the recommended mode because embedded MTP is unavailable on the Q4_K
+   tiers (point 1) and it keeps one uniform path. Where embedded MTP does
+   work (SC117 UD-IQ4_XS, whose `blk.40` is Q5_K and rides the runtime's
+   re-encode), it stays a supported fallback.
 
 Without `--mtp-model` (and without `--speculative mtp`), every model here
 also serves trunk-only — that always works today.

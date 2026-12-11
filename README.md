@@ -116,14 +116,15 @@ formats differ from the in-tree whitelist. The imatrix ladders mix types
 *within* one build (e.g. AD-IQ2_XXS: gate/up `IQ2_XXS×30+IQ2_XS×10`, down
 `IQ2_XS×30+IQ2_S×10`), so the binder attaches a per-tensor `FlavorState`.
 
-† **IQ2-pair caveat (0.1.0).** The probe *claims* AD-IQ2_XXS/AD-IQ2_XS, but
-the binder cannot *bind* them in this release: `IQ2_XXS`/`IQ2_XS` sit
-outside the binder's expert list and the routed-kernel `WeightType` enum
-(`format.hpp` carries their geometry and the claim predicate — execution
-does not), and their `token_embd` Q4_0 is refused by the as-stored rule
-(see Architecture below; TODO.md §1). Those files fail at bind, after a
-successful claim. AD-IQ3_S/AD-IQ4_XS have no such gap — every type they
-store is in the binder lists and the kernel enum.
+† **IQ2-pair caveat (0.1.0; updated 0.3.0).** The probe *claims*
+AD-IQ2_XXS/AD-IQ2_XS, but the binder cannot *bind* them: their
+`token_embd`/PLE **Q4_0** is refused by the as-stored rule (see
+Architecture below; TODO.md §1), so those files fail at bind after a
+successful claim. *0.3.0 update:* the §8 port added the binder entries and
+routed-kernel arms for IQ2_XXS/IQ2_XS/IQ1_S/IQ1_M — the expert half of the
+caveat is closed; the Q4_0 embedding/PLE refusal is the remaining blocker.
+AD-IQ3_S/AD-IQ4_XS have no such gap — every type they store is in the
+binder lists and the kernel enum.
 
 ### Why the K_M builds are not this module's job
 
@@ -237,7 +238,7 @@ residual-stream writes requantized back to their original types).
 | UD-IQ4_XS | **this module — PROVEN (2026-12-10)** | 128k cold prefill cell through llama-swap (`sc117_iq4xs`): **1,721.7 t/s** @ 131,048 prompt tokens, MTP draft 2/2, `cache_reuse=none`, nonce-echo content witness `finish_reason=stop` — the runtime proof of the token_embd **Q5_K** admission (bind-side; the device copy rides the host's existing `CopyAsQ8_0`, no module-side conversion — pending owner review against the as-stored rule). Re-verified on stock gufo `ae4e23d5` with the official sidecar MTP the same evening. Harness + numbers: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) |
 | UD-Q4_K_M | **this module — bindable incl. MTP** | same token_embd Q5_K admission path as UD-IQ4_XS (proven on its sibling rung); not run |
 | UD-Q2_K_XL · UD-Q3_K_XL | **this module — trunk-bindable today** | every trunk type in the binder lists + kernel enum; blk.40 is Q4_K → embedded MTP unsupported on stock gufo; **use the official sidecar** (`--mtp-model`, see MTP usage) or serve trunk-only; not run |
-| UD-IQ2_XS | **this module — claimed; bind blocked** † | IQ2_XS×48 experts: binder list + kernel arms absent (the † caveat); blk.40 Q4_K too |
+| UD-IQ2_XS | **this module — claimed; bind blocked** † | IQ2_XS expert arms + binder entries now exist (§8 port, 0.3.0); the rung was not re-verified — Q4_0 token_embd/PLE may still trip the as-stored refusal (docs/FLAVORS.md); blk.40 Q4_K → sidecar per MTP usage; not run |
 
 ### ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF — four tiers
 
@@ -249,7 +250,7 @@ BF16 in every build.
 | Tier | Verdict | Why |
 |---|---|---|
 | IQ3_S · IQ3_XXS | **this module — verified in 0.3.0** | served end-to-end on stock gufo `ae4e23d5` 2026-12-10: scattered IQ4_XS/Q4_K dense attention rides the module's dense flavor route; MTP via the official unsloth sidecar (embedded blk.40 Q4_K is a stock-gufo `DenseBatch` limitation — see MTP usage above) |
-| Q2_K_XL · IQ2_S | this module — claimed; bind blocked | remaining bind gaps: IQ2_XS/IQ2_XXS † and IQ1_S/IQ1_M expert geometry (no kernel anywhere), Q5_K output (IQ2_S tier); the dense-attention and blk.40 Q4_K gaps are closed (module dense route; sidecar MTP). Full gap inventory: docs/FLAVORS.md |
+| Q2_K_XL · IQ2_S | this module — claimed; unverified in 0.3.0 | expert arms for IQ2_XXS/IQ2_XS/IQ1_S/IQ1_M + the dense route + sidecar MTP are in place; these rungs were not bind-verified or served in 0.3.0 (the FLAVORS inventory still lists Q5_K output at the IQ2_S tier); blk.40 Q4_K → sidecar per MTP usage. Gap inventory: docs/FLAVORS.md + TODO §7 |
 
 † — the IQ2-pair caveat above. "Claimed; bind blocked" follows the matrix
 convention: these files fail *after* a successful claim and there is no

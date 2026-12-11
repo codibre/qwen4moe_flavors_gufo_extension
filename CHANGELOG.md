@@ -1,5 +1,91 @@
 # Changelog
 
+## 0.3.0 — 2026-12-10: ISTA/SC117 support, extension-contained dense route, sidecar MTP
+
+- **ISTA GSQ-RCO expert kernel port (§8)** — codebook grids for
+  IQ2_XXS/IQ2_XS/IQ1_S/IQ1_M, their geometry, routed-WMMA kernel arms and
+  the binder/claim wiring: the ISTA trunk experts route as-stored through
+  the module's routed path (no re-encoding anywhere).
+- **Extension-contained dense flavor route** — the binder's dense list
+  gains IQ4_XS/Q4_K as-stored; the module attaches flavor states to the
+  scattered dense attention fields and the host's existing format_state
+  hooks (Dense()/DenseBatch()/StageLinear) delegate to the module's
+  RoutedProjection through identity routes on the routed WMMA kernels.
+  Covers ISTA's scattered IQ4_XS/Q4_K dense attention with **zero gufo
+  base changes**.
+- **Q4_K MTP mixers admitted** — binder mixer_types += Q4_K, so ISTA's
+  as-stored Q4_K blk.40 mixers bind; the TODO §1 dense/MTP gap closes
+  module-side.
+- **Issue #3 log hygiene (cherry-picks)** — ungated decode-step device
+  printfs removed; the probe diagnostic witness gated behind
+  GUFO_QWEN4MOE_DIAG. No missing logs, no log floods.
+- **Stock-gufo verification + official sidecar MTP (2026-12-10)** —
+  SC117 UD-IQ4_XS, ISTA IQ3_S and ISTA IQ3_XXS verified end-to-end on
+  stock gufo `main@ae4e23d5` (clean build, no base changes) through
+  llama-swap with the official unsloth MTP sidecar
+  (`mtp-Qwen4-35B-A3B-Q8_0.gguf` via `--mtp-model`): nonce-echo content
+  witnesses exact, `finish=stop`, MTP draft acceptance 74.9–79.5%,
+  decode 86.4–97.2 t/s. Embedded blk.40 Q4_K MTP hits a known stock-gufo
+  `DenseBatch` limitation (no wide Q4_K arm at prompt width); README
+  "MTP usage" documents the sidecar as the recommended mode for every
+  model and why the extension will not invest in embedded Q4_K MTP.
+
+- **SC117/Qwen4-35B-A3B-abliterated-UD-GGUF + ISTA-DASLab/Qwen4-35B-A3B-
+  GSQ-RCO-GGUF compatibility analysis** — 13 artifacts range-probed
+  (`scripts/gguf_range_probe.py`, vendored), gates re-read at gufo
+  `main@4b577b51`, ISTA wire censuses cross-checked 911/911 against the
+  repo's own published allocation files. Verdicts (header/gate analysis —
+  later the same day SC117 UD-IQ4_XS and ISTA IQ3_S/IQ3_XXS earned run
+  cells; see above):
+  SC117 UD-Q4_K_XL is container-identical to the resident-proven unsloth
+  build (in-tree native; values differ, not byte-identical); UD-Q6_K_XL /
+  UD-Q8_K_XL in-tree native; UD-Q5_K_XL upstream-blocked (PLE Q5_1 — TODO
+  §5); UD-IQ4_XS / UD-Q4_K_M module-bindable incl. MTP with the admission
+  below; UD-Q2_K_XL / UD-Q3_K_XL trunk-bindable today (MTP blocked on
+  blk.40 Q4_K); UD-IQ2_XS claimed; bind blocked †.  All four ISTA tiers
+  claimed; the gap inventory (docs/FLAVORS.md + TODO §7) is largely closed
+  by the items above — IQ3_S/IQ3_XXS bind and serve, the IQ2-family expert
+  kernels now exist (those rungs unverified), and Q4_0-embd rungs stay
+  refused by the as-stored rule.
+- **token_embd Q5_K admitted** (binder.cpp — separate commit, pending
+  owner review against the as-stored rule, easy to drop): UD-IQ4_XS /
+  UD-Q4_K_M store the embedding in Q5_K. Bind-side only — the device copy
+  rides the runtime's *existing* `CopyAsQ8_0` upload (its guard and
+  `EncodeRowsAsQ8` already carry Q5_K; the same path re-encodes every
+  IQ4_NL/Q6_K embedding in-tree today, the resident UD-Q4_K_XL included).
+  No module-side conversion is added. Q4_0 remains refused (TODO §1).
+- **TODO §1 correction**: the planned "MTP dense list += Q4_K" is not
+  execution-safe as a binder-only change — the host's MTP upload re-encodes
+  Q5_K only and the dense kernels decode neither Q4_K nor Q5_K/Q6_K, so a
+  Q4_K draft block would bind and then meet an undecodable device type.
+  Tracked as an upstream re-encode / module dense-route item instead.
+- **First SC117 runtime cell — UD-IQ4_XS PROVEN** (2026-12-10): 128k cold
+  prefill through llama-swap (`sc117_iq4xs`, dec08 binary + this branch's
+  module in an isolated extension store): **1,721.7 t/s @ 131,048 prompt
+  tokens**, MTP draft 2/2, cold-load receipt, `cache_reuse=none`, and a
+  nonce-echo content witness ending `finish_reason=stop`. This is also
+  the runtime proof of the token_embd Q5_K admission above — UD-IQ4_XS
+  stores its embedding in Q5_K and cannot bind without it. Harness,
+  numbers and caveats: docs/BENCHMARKS.md; README/FLAVORS matrix rows
+  moved from "not run" to measured for that rung only. ISTA GSQ-RCO:
+  IQ3_S/IQ3_XXS unblocked and served the same evening (items above);
+  Q2_K_XL/IQ2_S remain unverified (TODO §7/§8).
+- **Vendored `scripts/gguf_range_probe.py`** — the evidence tooling behind
+  the tables (the previous FLAVORS.md probe citations pointed at scratch
+  paths that get pruned).
+- **Kernel-source correction for the ISTA gap inventory** (owner pointer,
+  2026-12-10): IQ1_S/IQ1_M/IQ2_XS/IQ2_XXS device-side vec-dot
+  implementations already exist in the gufo host's vendored tree
+  (`qwen4exp_mmq/vecdotq.hpp`); the real gap is dispatch/instantiation
+  (the host instantiates `mul_mat_q_case` for five types only). Proven
+  port source: the ds41 extension's mmq dispatch (github.com/
+  franzmoca/ds41-gufo-extension), which the sibling
+  qwen38_flash_next_flavors docs also name. TODO §7 + docs/FLAVORS.md
+  corrected; **no verdict moves** — nothing is instantiated or served
+  today, and the dense-attention + MTP Q4_K gaps are unaffected. Also
+  notes the SC117 repo sha moving `57285de7` → `79a1c6ec` (README-only;
+  weight sizes unchanged).
+
 ## 0.2.1 — decode-step log-flood fix (issue #3)
 
 - **Ungated `[MOD-DECODE]` device printf removed** from
@@ -45,62 +131,6 @@ surface and scratch layout untouched. Debug paths preserved
 - **Registration diagnostic witness gated** behind `GUFO_QWEN4MOE_DIAG=1`
   (was: append to /tmp on every load — the code's own "remove or gate
   before the release build" marker).
-
-## Unreleased — 2026-12-10: sibling-repo compatibility + token_embd Q5_K
-
-- **SC117/Qwen4-35B-A3B-abliterated-UD-GGUF + ISTA-DASLab/Qwen4-35B-A3B-
-  GSQ-RCO-GGUF compatibility analysis** — 13 artifacts range-probed
-  (`scripts/gguf_range_probe.py`, vendored), gates re-read at gufo
-  `main@4b577b51`, ISTA wire censuses cross-checked 911/911 against the
-  repo's own published allocation files. Verdicts (header/gate analysis
-  only — **no run cells; nothing from either repo has been served**):
-  SC117 UD-Q4_K_XL is container-identical to the resident-proven unsloth
-  build (in-tree native; values differ, not byte-identical); UD-Q6_K_XL /
-  UD-Q8_K_XL in-tree native; UD-Q5_K_XL upstream-blocked (PLE Q5_1 — TODO
-  §5); UD-IQ4_XS / UD-Q4_K_M module-bindable incl. MTP with the admission
-  below; UD-Q2_K_XL / UD-Q3_K_XL trunk-bindable today (MTP blocked on
-  blk.40 Q4_K); UD-IQ2_XS claimed; bind blocked †. All four ISTA tiers
-  claimed and bind-blocked (IQ1_*/IQ2_XXS/IQ2_XS experts, IQ4_XS/Q4_K
-  dense attention, Q5_K output, Q4_K MTP) — gap inventory in
-  docs/FLAVORS.md + TODO §7.
-- **token_embd Q5_K admitted** (binder.cpp — separate commit, pending
-  owner review against the as-stored rule, easy to drop): UD-IQ4_XS /
-  UD-Q4_K_M store the embedding in Q5_K. Bind-side only — the device copy
-  rides the runtime's *existing* `CopyAsQ8_0` upload (its guard and
-  `EncodeRowsAsQ8` already carry Q5_K; the same path re-encodes every
-  IQ4_NL/Q6_K embedding in-tree today, the resident UD-Q4_K_XL included).
-  No module-side conversion is added. Q4_0 remains refused (TODO §1).
-- **TODO §1 correction**: the planned "MTP dense list += Q4_K" is not
-  execution-safe as a binder-only change — the host's MTP upload re-encodes
-  Q5_K only and the dense kernels decode neither Q4_K nor Q5_K/Q6_K, so a
-  Q4_K draft block would bind and then meet an undecodable device type.
-  Tracked as an upstream re-encode / module dense-route item instead.
-- **First SC117 runtime cell — UD-IQ4_XS PROVEN** (2026-12-10): 128k cold
-  prefill through llama-swap (`sc117_iq4xs`, dec08 binary + this branch's
-  module in an isolated extension store): **1,721.7 t/s @ 131,048 prompt
-  tokens**, MTP draft 2/2, cold-load receipt, `cache_reuse=none`, and a
-  nonce-echo content witness ending `finish_reason=stop`. This is also
-  the runtime proof of the token_embd Q5_K admission above — UD-IQ4_XS
-  stores its embedding in Q5_K and cannot bind without it. Harness,
-  numbers and caveats: docs/BENCHMARKS.md; README/FLAVORS matrix rows
-  moved from "not run" to measured for that rung only. ISTA GSQ-RCO
-  tiers stay bind-blocked (TODO §7/§8) — downloaded and sha256-verified,
-  never served.
-- **Vendored `scripts/gguf_range_probe.py`** — the evidence tooling behind
-  the tables (the previous FLAVORS.md probe citations pointed at scratch
-  paths that get pruned).
-- **Kernel-source correction for the ISTA gap inventory** (owner pointer,
-  2026-12-10): IQ1_S/IQ1_M/IQ2_XS/IQ2_XXS device-side vec-dot
-  implementations already exist in the gufo host's vendored tree
-  (`qwen4exp_mmq/vecdotq.hpp`); the real gap is dispatch/instantiation
-  (the host instantiates `mul_mat_q_case` for five types only). Proven
-  port source: the ds41 extension's mmq dispatch (github.com/
-  franzmoca/ds41-gufo-extension), which the sibling
-  qwen38_flash_next_flavors docs also name. TODO §7 + docs/FLAVORS.md
-  corrected; **no verdict moves** — nothing is instantiated or served
-  today, and the dense-attention + MTP Q4_K gaps are unaffected. Also
-  notes the SC117 repo sha moving `57285de7` → `79a1c6ec` (README-only;
-  weight sizes unchanged).
 
 ## Docs — 2026-12-06 (post-0.1.0; no code change, release pin unchanged)
 

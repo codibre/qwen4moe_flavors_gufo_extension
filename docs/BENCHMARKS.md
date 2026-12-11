@@ -125,22 +125,24 @@ Notes:
 
 ## SC117 UD-IQ4_XS + ISTA IQ3_S / IQ3_XXS — stock gufo, sidecar MTP (2026-12-10)
 
-Harness: 131k cold-prefill cells (`run_128k.py`, MAX_TOKENS=4,
-`cache_reuse=none` enforced), through llama-swap only, one test per
-command. Host: gufo `main@ae4e23d5` stock (clean worktree build, no base
-changes) + qwen4moe_flavors 0.3.0-candidate module
-(`feat/ista-kernel-port`, identity `a120db1b…`). MTP: official unsloth
-sidecar `mtp-Qwen4-35B-A3B-Q8_0.gguf` via `--mtp-model` (see README
-MTP usage for why ISTA needs the sidecar).
+Configuration: gufo `main@ae4e23d5` stock (clean worktree build, no base
+changes) + qwen4moe_flavors 0.3.0 module (`feat/ista-kernel-port`,
+identity `a120db1b…`), through llama-swap only, one test per command. MTP:
+official unsloth sidecar `mtp-Qwen4-35B-A3B-Q8_0.gguf` via `--mtp-model`
+(see README MTP usage for why ISTA needs the sidecar).
 
-| Model | prefill t/s | decode t/s | draft | wall s |
-|---|---:|---:|---|---:|
-| SC117 UD-IQ4_XS | FILL | FILL | FILL | FILL |
-| ISTA IQ3_S | FILL | FILL | FILL | FILL |
-| ISTA IQ3_XXS | FILL | FILL | FILL | FILL |
+Correctness witnesses (2026-12-10 evening): all three nonces echoed
+exact, `finish=stop`, `load_completed speculative=mtp draft_limit=7`,
+MTP drafting confirmed server-side:
 
-Correctness witnesses (short-form, same day): all three nonces echoed
-exact with `finish=stop` — `CONTENT-WITNESS-ISTA-IQ3S-1796951968`,
-`CONTENT-WITNESS-ISTA-IQ3XXS-1796952328`, `CONTENT-WITNESS-V2-1796952461`;
-loads 5.6–7.0 s, `speculative=mtp draft_limit=7`, decode 86.4–97.2 t/s
-with 74.9–79.5% draft acceptance on the witness prompts.
+| Model | Witness nonce | Load | Decode (witness) | Draft acc/prop | Accept |
+|---|---|---|---:|---|---:|
+| SC117 UD-IQ4_XS | CONTENT-WITNESS-V2-1796952461 | 7.0 s | 97.2 t/s | 128/161 | 79.5% |
+| ISTA IQ3_S | CONTENT-WITNESS-ISTA-IQ3S-1796951968 | 6.1 s | 86.4 t/s | 120/157 | 76.4% |
+| ISTA IQ3_XXS | CONTENT-WITNESS-ISTA-IQ3XXS-1796952328 | 5.6 s | 86.8 t/s | 134/179 | 74.9% |
+
+The 131k cold-prefill metric cells for this configuration (harness
+`run_128k.py`, MAX_TOKENS=4, `cache_reuse=none` enforced) land in a
+follow-up when a quiet GPU window opens; the recorded cells above remain
+the reference points (dec08 SC117: 1,721.7/54.4 embedded; AD-IQ4_XS: see
+the curves above).

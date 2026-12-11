@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "qwen4moe_flavors",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "api_version": ">= 0.3.67",
   "entry": "qwen4moe_flavors_register",
   "registration_target": "gufo_qwen4moe_flavors",

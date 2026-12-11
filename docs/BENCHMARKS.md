@@ -123,11 +123,11 @@ Notes:
   experts and IQ4_XS/Q4_K dense attention (TODO §7/§8). The numbers
   above are SC117 only; no ISTA file has been run.
 
-## SC117 UD-IQ4_XS + ISTA IQ3_S / IQ3_XXS — stock gufo, sidecar MTP (2026-12-10)
+## SC117 UD-IQ4_XS + ISTA IQ3_S / IQ3_XXS — stock gufo, sidecar MTP (2026-12-11)
 
-Configuration: gufo `main@ae4e23d5` stock (clean worktree build, no base
+Configuration: gufo `main@09ab80f1` stock (clean worktree build, no base
 changes) + qwen4moe_flavors 0.3.0 module (`feat/ista-kernel-port`,
-identity `a120db1b…`), through llama-swap only, one test per command. MTP:
+identity `e448bad5…`), through llama-swap only, one test per command. MTP:
 official unsloth sidecar `mtp-Qwen4-35B-A3B-Q8_0.gguf` via `--mtp-model`
 (see README MTP usage for why ISTA needs the sidecar).
 
@@ -142,7 +142,17 @@ MTP drafting confirmed server-side:
 | ISTA IQ3_XXS | CONTENT-WITNESS-ISTA-IQ3XXS-1796952328 | 5.6 s | 86.8 t/s | 134/179 | 74.9% |
 
 The 131k cold-prefill metric cells for this configuration (harness
-`run_128k.py`, MAX_TOKENS=4, `cache_reuse=none` enforced) land in a
-follow-up when a quiet GPU window opens; the recorded cells above remain
-the reference points (dec08 SC117: 1,721.7/54.4 embedded; AD-IQ4_XS: see
-the curves above).
+`run_128k.py`, MAX_TOKENS=4, `cache_reuse=none` enforced) — run 2026-12-11
+on `09ab80f1` + the module F16-conversion-buffer fix:
+
+| Model | prompt_tokens | prefill t/s | decode t/s | wall s | draft acc |
+|---|---|---|---:|---:|---|
+| SC117 UD-IQ4_XS | 131,048 | 1,713.6 | 60.9 | 102.5 | 2/2 |
+| ISTA IQ3_S | 131,048 | 1,555.5 | 54.5 | 109.2 | 2/2 |
+| ISTA IQ3_XXS | 131,048 | 1,503.4 | 53.6 | 451.0 \* | 2/2 |
+
+\* ISTA IQ3_XXS wall includes GPU spawn contention; the request itself ran
+87.3 s (`status=200`). All three: `finish=length` at MAX_TOKENS=4, draft
+2/2, `cache_reuse=none`, cold-load receipt. Content witnesses were
+re-verified on this same build (2026-12-11): all three nonces echoed
+exact, `finish=stop`.

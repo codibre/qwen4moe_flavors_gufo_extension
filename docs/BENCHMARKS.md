@@ -133,7 +133,8 @@ official unsloth sidecar `mtp-Qwen4-35B-A3B-Q8_0.gguf` via `--mtp-model`
 
 Correctness witnesses (2026-12-10 evening): all three nonces echoed
 exact, `finish=stop`, `load_completed speculative=mtp draft_limit=7`,
-MTP drafting confirmed server-side:
+MTP drafting confirmed server-side. (Decode/accept are short-witness-prompt
+figures — the long-context benchmark is the 131k cells below.)
 
 | Model | Witness nonce | Load | Decode (witness) | Draft acc/prop | Accept |
 |---|---|---|---:|---|---:|

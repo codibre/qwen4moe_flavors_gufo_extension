@@ -33,9 +33,10 @@ served through llama-swap with MTP on (2026-12-10):
 | ISTA-DASLab GSQ-RCO | `IQ3_XXS` (2 + ngram PLE) | **sidecar required** | 86.8 t/s · 74.9% |
 
 AtomicChat AD-IQ4_XS (0.1.0/0.2.0) remains served by this module; its
-embedded MTP works as before. 131k cold-prefill benchmark cells for all
-three: [docs/BENCHMARKS.md](docs/BENCHMARKS.md). Witness figures are
-short-form correctness probes (nonce echo), not benchmark cells.
+embedded MTP works as before. Benchmark record (witness table + the
+historical 131k cells): [docs/BENCHMARKS.md](docs/BENCHMARKS.md). The table
+above cites short-form witness probes (nonce echo + live MTP counters),
+not 131k cells.
 
 ## MTP usage — read this before filing an issue
 

@@ -24,14 +24,14 @@ pp2048 / tg128; depth is the cached prefix in tokens.
 <!-- bench:single-ar-ad-iq4-xs -->
 | Qwen4-35B-A3B flavors AD-IQ4_XS AR<br>Depth (tokens) | Gufo pp (tok/s) | llama.cpp pp (tok/s) | Gain | Gufo tg (tok/s) | llama.cpp tg (tok/s) | Gain |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0 | TODO | TODO | TODO | TODO | TODO | TODO |
-| 4,096 | TODO | TODO | TODO | TODO | TODO | TODO |
-| 8,192 | TODO | TODO | TODO | TODO | TODO | TODO |
-| 12,288 | TODO | TODO | TODO | TODO | TODO | TODO |
-| 16,384 | TODO | TODO | TODO | TODO | TODO | TODO |
-| 32,768 | TODO | TODO | TODO | TODO | TODO | TODO |
-| 65,536 | TODO | TODO | TODO | TODO | TODO | TODO |
-| 131,072 | TODO | TODO | TODO | TODO | TODO | TODO |
+| 0 | 2355.91 | TODO | TODO | 50.07 | TODO | TODO |
+| 4,096 | 2087.24 | TODO | TODO | 48.76 | TODO | TODO |
+| 8,192 | 2029.61 | TODO | TODO | 48.63 | TODO | TODO |
+| 12,288 | 2028.85 | TODO | TODO | 48.56 | TODO | TODO |
+| 16,384 | 1963.84 | TODO | TODO | 48.48 | TODO | TODO |
+| 32,768 | 1900.54 | TODO | TODO | 48.32 | TODO | TODO |
+| 65,536 | 1803.44 | TODO | TODO | 47.99 | TODO | TODO |
+| 131,072 | 1496.22 | TODO | TODO | 46.57 | TODO | TODO |
 <!-- /bench -->
 
 
@@ -93,14 +93,14 @@ The same turns with the MTP sidecar drafter serving; mixed and repetitive worklo
 <!-- bench:single-drafter-ad-iq4-xs -->
 | Qwen4-35B-A3B flavors AD-IQ4_XS MTP<br>Depth (tokens) | Gufo pp (tok/s) | llama.cpp pp (tok/s) | Gain pp | Gufo tg mixed (tok/s) | llama.cpp tg mixed (tok/s) | Gain mixed | Gufo tg repetitive (tok/s) | llama.cpp tg repetitive (tok/s) | Gain repetitive |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0 | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| 4,096 | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| 8,192 | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| 12,288 | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| 16,384 | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| 32,768 | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| 65,536 | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
-| 131,072 | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO | TODO |
+| 0 | 2377.73 | TODO | TODO | 82.38 | TODO | TODO | 242.67 | TODO | TODO |
+| 4,096 | 2016.36 | TODO | TODO | 76.05 | TODO | TODO | 248.22 | TODO | TODO |
+| 8,192 | 2025.12 | TODO | TODO | 75.54 | TODO | TODO | 249.26 | TODO | TODO |
+| 12,288 | 1945.97 | TODO | TODO | 74.52 | TODO | TODO | 246.33 | TODO | TODO |
+| 16,384 | 1873.95 | TODO | TODO | 74.93 | TODO | TODO | 246.16 | TODO | TODO |
+| 32,768 | 1861.36 | TODO | TODO | 62.14 | TODO | TODO | 232.99 | TODO | TODO |
+| 65,536 | 1653.87 | TODO | TODO | 71.91 | TODO | TODO | 232.61 | TODO | TODO |
+| 131,072 | 1385.25 | TODO | TODO | 72.13 | TODO | TODO | 218.67 | TODO | TODO |
 <!-- /bench -->
 
 
@@ -274,7 +274,7 @@ per variant.
 <!-- bench:loading -->
 | Qwen4-35B-A3B flavors<br>Target | Gufo ready (s) | llama.cpp ready (s) | Gain |
 | --- | ---: | ---: | ---: |
-| AD-IQ4_XS | TODO | TODO | TODO |
+| AD-IQ4_XS | 5.95 | TODO | TODO |
 | SC117 UD-IQ4_XS | TODO | TODO | TODO |
 | ISTA IQ3_S | TODO | TODO | TODO |
 | ISTA IQ3_XXS | TODO | TODO | TODO |
@@ -291,8 +291,8 @@ Peak device HIP memory per workload.
 <!-- bench:memory-ad-iq4-xs -->
 | Qwen4-35B-A3B flavors AD-IQ4_XS AR<br>Workload | Gufo GiB | llama.cpp GiB | Gain |
 | --- | ---: | ---: | ---: |
-| pp2048 + tg128 | TODO | TODO | TODO |
-| 16K prefix, pp4096 + tg128 | TODO | TODO | TODO |
+| pp2048 + tg128 | 27.94 | TODO | TODO |
+| 16K prefix, pp4096 + tg128 | 32.25 | TODO | TODO |
 <!-- /bench -->
 
 

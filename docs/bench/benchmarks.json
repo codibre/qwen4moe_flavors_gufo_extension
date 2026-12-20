@@ -70,12 +70,12 @@
         "gufo",
         "serve",
         "--port",
-        "45005",
+        "44183",
         "--sessions",
         "1",
         "llm",
         "--model",
-        "Qwen4-35B-A3B-Uncensored-AD-IQ4_XS.gguf",
+        "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
         "--context",
         "262144",
         "--served-model-name",
@@ -99,7 +99,7 @@
         "readiness = HTTP 200 on /ready"
       ]
     },
-    "gufo-2026-12-20-09ab80f1-memory-2": {
+    "gufo-2026-12-20-09ab80f1-memory-ad-iq4-xs-2": {
       "engine": "gufo",
       "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
       "dirty": true,
@@ -111,7 +111,7 @@
         "gufo",
         "serve",
         "--port",
-        "50805",
+        "58093",
         "--sessions",
         "1",
         "llm",
@@ -136,7 +136,7 @@
         "server mode: ar"
       ]
     },
-    "gufo-2026-12-20-09ab80f1-single-ar-2": {
+    "gufo-2026-12-20-09ab80f1-memory-ud-iq4-xs-2": {
       "engine": "gufo",
       "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
       "dirty": true,
@@ -148,7 +148,118 @@
         "gufo",
         "serve",
         "--port",
-        "35251",
+        "35069",
+        "--sessions",
+        "1",
+        "llm",
+        "--model",
+        "Qwen4-35B-A3B-abliterated-UD-IQ4_XS-00001-of-00002.gguf",
+        "--context",
+        "133121",
+        "--served-model-name",
+        "bench",
+        "--think",
+        "off",
+        "--max-pending-per-client",
+        "8"
+      ],
+      "extension": {
+        "name": "qwen4moe_flavors",
+        "version": "0.3.1",
+        "revision": "ad99fee158b42407259f616369d3e49c73dedf3b"
+      },
+      "notes": [
+        "peak device-global hipMemGetInfo used bytes (total - free), sampled every 250 ms during the request; idle_gib is the same counter before the server started",
+        "server mode: ar"
+      ]
+    },
+    "gufo-2026-12-20-09ab80f1-memory-iq3-s-2": {
+      "engine": "gufo",
+      "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
+      "dirty": true,
+      "patch_id": "37f721dcdaa3ed2811c7cdef5902f733bd9374c6",
+      "build": "nix-release",
+      "date": "2026-12-20",
+      "host": "d47013c14bab9e6f986e1fe85636ff6eb7460020cc1105aca53273b3f773301d",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "48705",
+        "--sessions",
+        "1",
+        "llm",
+        "--model",
+        "Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+        "--context",
+        "133121",
+        "--served-model-name",
+        "bench",
+        "--think",
+        "off",
+        "--max-pending-per-client",
+        "8"
+      ],
+      "extension": {
+        "name": "qwen4moe_flavors",
+        "version": "0.3.1",
+        "revision": "ad99fee158b42407259f616369d3e49c73dedf3b"
+      },
+      "notes": [
+        "peak device-global hipMemGetInfo used bytes (total - free), sampled every 250 ms during the request; idle_gib is the same counter before the server started",
+        "server mode: ar"
+      ]
+    },
+    "gufo-2026-12-20-09ab80f1-memory-iq3-xxs-2": {
+      "engine": "gufo",
+      "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
+      "dirty": true,
+      "patch_id": "37f721dcdaa3ed2811c7cdef5902f733bd9374c6",
+      "build": "nix-release",
+      "date": "2026-12-20",
+      "host": "d47013c14bab9e6f986e1fe85636ff6eb7460020cc1105aca53273b3f773301d",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "50593",
+        "--sessions",
+        "1",
+        "llm",
+        "--model",
+        "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+        "--context",
+        "133121",
+        "--served-model-name",
+        "bench",
+        "--think",
+        "off",
+        "--max-pending-per-client",
+        "8"
+      ],
+      "extension": {
+        "name": "qwen4moe_flavors",
+        "version": "0.3.1",
+        "revision": "ad99fee158b42407259f616369d3e49c73dedf3b"
+      },
+      "notes": [
+        "peak device-global hipMemGetInfo used bytes (total - free), sampled every 250 ms during the request; idle_gib is the same counter before the server started",
+        "server mode: ar"
+      ]
+    },
+    "gufo-2026-12-20-09ab80f1-single-ar-ad-iq4-xs": {
+      "engine": "gufo",
+      "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
+      "dirty": true,
+      "patch_id": "37f721dcdaa3ed2811c7cdef5902f733bd9374c6",
+      "build": "nix-release",
+      "date": "2026-12-20",
+      "host": "d47013c14bab9e6f986e1fe85636ff6eb7460020cc1105aca53273b3f773301d",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "35613",
         "--sessions",
         "1",
         "llm",
@@ -174,7 +285,7 @@
         "warm-up: 1 discarded request(s) of the timed shape at each depth before its 1 timed repetition(s)"
       ]
     },
-    "gufo-2026-12-20-09ab80f1-single-drafter-2": {
+    "gufo-2026-12-20-09ab80f1-single-ar-ud-iq4-xs": {
       "engine": "gufo",
       "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
       "dirty": true,
@@ -186,7 +297,121 @@
         "gufo",
         "serve",
         "--port",
-        "40747",
+        "45413",
+        "--sessions",
+        "1",
+        "llm",
+        "--model",
+        "Qwen4-35B-A3B-abliterated-UD-IQ4_XS-00001-of-00002.gguf",
+        "--context",
+        "133760",
+        "--served-model-name",
+        "bench",
+        "--think",
+        "off",
+        "--max-pending-per-client",
+        "8"
+      ],
+      "extension": {
+        "name": "qwen4moe_flavors",
+        "version": "0.3.1",
+        "revision": "ad99fee158b42407259f616369d3e49c73dedf3b"
+      },
+      "notes": [
+        "pp2048/tg128; depth is a cached conversation prefix of synthetic text, one text cut at every depth (8-token reply); measured turn task is recorded per row; tolerance max(32, 0.500%) on cache_n and prompt_n; actual counts per sample in rows",
+        "synthetic text: 1.162 tokens/word, template overhead 23 tokens",
+        "warm-up: 1 discarded request(s) of the timed shape at each depth before its 1 timed repetition(s)"
+      ]
+    },
+    "gufo-2026-12-20-09ab80f1-single-ar-iq3-s": {
+      "engine": "gufo",
+      "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
+      "dirty": true,
+      "patch_id": "37f721dcdaa3ed2811c7cdef5902f733bd9374c6",
+      "build": "nix-release",
+      "date": "2026-12-20",
+      "host": "d47013c14bab9e6f986e1fe85636ff6eb7460020cc1105aca53273b3f773301d",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "43461",
+        "--sessions",
+        "1",
+        "llm",
+        "--model",
+        "Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+        "--context",
+        "133760",
+        "--served-model-name",
+        "bench",
+        "--think",
+        "off",
+        "--max-pending-per-client",
+        "8"
+      ],
+      "extension": {
+        "name": "qwen4moe_flavors",
+        "version": "0.3.1",
+        "revision": "ad99fee158b42407259f616369d3e49c73dedf3b"
+      },
+      "notes": [
+        "pp2048/tg128; depth is a cached conversation prefix of synthetic text, one text cut at every depth (8-token reply); measured turn task is recorded per row; tolerance max(32, 0.500%) on cache_n and prompt_n; actual counts per sample in rows",
+        "synthetic text: 1.162 tokens/word, template overhead 23 tokens",
+        "warm-up: 1 discarded request(s) of the timed shape at each depth before its 1 timed repetition(s)"
+      ]
+    },
+    "gufo-2026-12-20-09ab80f1-single-ar-iq3-xxs": {
+      "engine": "gufo",
+      "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
+      "dirty": true,
+      "patch_id": "37f721dcdaa3ed2811c7cdef5902f733bd9374c6",
+      "build": "nix-release",
+      "date": "2026-12-20",
+      "host": "d47013c14bab9e6f986e1fe85636ff6eb7460020cc1105aca53273b3f773301d",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "56329",
+        "--sessions",
+        "1",
+        "llm",
+        "--model",
+        "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+        "--context",
+        "133760",
+        "--served-model-name",
+        "bench",
+        "--think",
+        "off",
+        "--max-pending-per-client",
+        "8"
+      ],
+      "extension": {
+        "name": "qwen4moe_flavors",
+        "version": "0.3.1",
+        "revision": "ad99fee158b42407259f616369d3e49c73dedf3b"
+      },
+      "notes": [
+        "pp2048/tg128; depth is a cached conversation prefix of synthetic text, one text cut at every depth (8-token reply); measured turn task is recorded per row; tolerance max(32, 0.500%) on cache_n and prompt_n; actual counts per sample in rows",
+        "synthetic text: 1.162 tokens/word, template overhead 23 tokens",
+        "warm-up: 1 discarded request(s) of the timed shape at each depth before its 1 timed repetition(s)"
+      ]
+    },
+    "gufo-2026-12-20-09ab80f1-single-drafter-ad-iq4-xs": {
+      "engine": "gufo",
+      "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
+      "dirty": true,
+      "patch_id": "37f721dcdaa3ed2811c7cdef5902f733bd9374c6",
+      "build": "nix-release",
+      "date": "2026-12-20",
+      "host": "d47013c14bab9e6f986e1fe85636ff6eb7460020cc1105aca53273b3f773301d",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "35147",
         "--sessions",
         "1",
         "llm",
@@ -216,7 +441,7 @@
         "warm-up: 1 discarded request(s) of the timed shape at each depth before its 1 timed repetition(s)"
       ]
     },
-    "gufo-2026-12-20-09ab80f1-single-drafter-repetition-2": {
+    "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ad-iq4-xs": {
       "engine": "gufo",
       "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
       "dirty": true,
@@ -228,12 +453,264 @@
         "gufo",
         "serve",
         "--port",
-        "40747",
+        "35147",
         "--sessions",
         "1",
         "llm",
         "--model",
         "Qwen4-35B-A3B-Uncensored-AD-IQ4_XS.gguf",
+        "--context",
+        "133760",
+        "--served-model-name",
+        "bench",
+        "--think",
+        "off",
+        "--max-pending-per-client",
+        "8",
+        "--speculative",
+        "mtp",
+        "--mtp-model",
+        "mtp-Qwen4-35B-A3B-Q8_0.gguf"
+      ],
+      "extension": {
+        "name": "qwen4moe_flavors",
+        "version": "0.3.1",
+        "revision": "ad99fee158b42407259f616369d3e49c73dedf3b"
+      },
+      "notes": [
+        "pp2048/tg128; depth is a cached conversation prefix of synthetic text, one text cut at every depth (8-token reply); measured turn task is recorded per row; tolerance max(32, 0.500%) on cache_n and prompt_n; actual counts per sample in rows",
+        "synthetic text: 1.162 tokens/word, template overhead 23 tokens",
+        "warm-up: 1 discarded request(s) of the timed shape at each depth before its 1 timed repetition(s)"
+      ]
+    },
+    "gufo-2026-12-20-09ab80f1-single-drafter-ud-iq4-xs": {
+      "engine": "gufo",
+      "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
+      "dirty": true,
+      "patch_id": "37f721dcdaa3ed2811c7cdef5902f733bd9374c6",
+      "build": "nix-release",
+      "date": "2026-12-20",
+      "host": "d47013c14bab9e6f986e1fe85636ff6eb7460020cc1105aca53273b3f773301d",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "55561",
+        "--sessions",
+        "1",
+        "llm",
+        "--model",
+        "Qwen4-35B-A3B-abliterated-UD-IQ4_XS-00001-of-00002.gguf",
+        "--context",
+        "133760",
+        "--served-model-name",
+        "bench",
+        "--think",
+        "off",
+        "--max-pending-per-client",
+        "8",
+        "--speculative",
+        "mtp",
+        "--mtp-model",
+        "mtp-Qwen4-35B-A3B-Q8_0.gguf"
+      ],
+      "extension": {
+        "name": "qwen4moe_flavors",
+        "version": "0.3.1",
+        "revision": "ad99fee158b42407259f616369d3e49c73dedf3b"
+      },
+      "notes": [
+        "pp2048/tg128; depth is a cached conversation prefix of synthetic text, one text cut at every depth (8-token reply); measured turn task is recorded per row; tolerance max(32, 0.500%) on cache_n and prompt_n; actual counts per sample in rows",
+        "synthetic text: 1.162 tokens/word, template overhead 23 tokens",
+        "warm-up: 1 discarded request(s) of the timed shape at each depth before its 1 timed repetition(s)"
+      ]
+    },
+    "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ud-iq4-xs": {
+      "engine": "gufo",
+      "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
+      "dirty": true,
+      "patch_id": "37f721dcdaa3ed2811c7cdef5902f733bd9374c6",
+      "build": "nix-release",
+      "date": "2026-12-20",
+      "host": "d47013c14bab9e6f986e1fe85636ff6eb7460020cc1105aca53273b3f773301d",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "55561",
+        "--sessions",
+        "1",
+        "llm",
+        "--model",
+        "Qwen4-35B-A3B-abliterated-UD-IQ4_XS-00001-of-00002.gguf",
+        "--context",
+        "133760",
+        "--served-model-name",
+        "bench",
+        "--think",
+        "off",
+        "--max-pending-per-client",
+        "8",
+        "--speculative",
+        "mtp",
+        "--mtp-model",
+        "mtp-Qwen4-35B-A3B-Q8_0.gguf"
+      ],
+      "extension": {
+        "name": "qwen4moe_flavors",
+        "version": "0.3.1",
+        "revision": "ad99fee158b42407259f616369d3e49c73dedf3b"
+      },
+      "notes": [
+        "pp2048/tg128; depth is a cached conversation prefix of synthetic text, one text cut at every depth (8-token reply); measured turn task is recorded per row; tolerance max(32, 0.500%) on cache_n and prompt_n; actual counts per sample in rows",
+        "synthetic text: 1.162 tokens/word, template overhead 23 tokens",
+        "warm-up: 1 discarded request(s) of the timed shape at each depth before its 1 timed repetition(s)"
+      ]
+    },
+    "gufo-2026-12-20-09ab80f1-single-drafter-iq3-s": {
+      "engine": "gufo",
+      "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
+      "dirty": true,
+      "patch_id": "37f721dcdaa3ed2811c7cdef5902f733bd9374c6",
+      "build": "nix-release",
+      "date": "2026-12-20",
+      "host": "d47013c14bab9e6f986e1fe85636ff6eb7460020cc1105aca53273b3f773301d",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "52487",
+        "--sessions",
+        "1",
+        "llm",
+        "--model",
+        "Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+        "--context",
+        "133760",
+        "--served-model-name",
+        "bench",
+        "--think",
+        "off",
+        "--max-pending-per-client",
+        "8",
+        "--speculative",
+        "mtp",
+        "--mtp-model",
+        "mtp-Qwen4-35B-A3B-Q8_0.gguf"
+      ],
+      "extension": {
+        "name": "qwen4moe_flavors",
+        "version": "0.3.1",
+        "revision": "ad99fee158b42407259f616369d3e49c73dedf3b"
+      },
+      "notes": [
+        "pp2048/tg128; depth is a cached conversation prefix of synthetic text, one text cut at every depth (8-token reply); measured turn task is recorded per row; tolerance max(32, 0.500%) on cache_n and prompt_n; actual counts per sample in rows",
+        "synthetic text: 1.162 tokens/word, template overhead 23 tokens",
+        "warm-up: 1 discarded request(s) of the timed shape at each depth before its 1 timed repetition(s)"
+      ]
+    },
+    "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-s": {
+      "engine": "gufo",
+      "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
+      "dirty": true,
+      "patch_id": "37f721dcdaa3ed2811c7cdef5902f733bd9374c6",
+      "build": "nix-release",
+      "date": "2026-12-20",
+      "host": "d47013c14bab9e6f986e1fe85636ff6eb7460020cc1105aca53273b3f773301d",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "52487",
+        "--sessions",
+        "1",
+        "llm",
+        "--model",
+        "Qwen4-35B-A3B-GSQ-RCO-IQ3_S-00001-of-00002.gguf",
+        "--context",
+        "133760",
+        "--served-model-name",
+        "bench",
+        "--think",
+        "off",
+        "--max-pending-per-client",
+        "8",
+        "--speculative",
+        "mtp",
+        "--mtp-model",
+        "mtp-Qwen4-35B-A3B-Q8_0.gguf"
+      ],
+      "extension": {
+        "name": "qwen4moe_flavors",
+        "version": "0.3.1",
+        "revision": "ad99fee158b42407259f616369d3e49c73dedf3b"
+      },
+      "notes": [
+        "pp2048/tg128; depth is a cached conversation prefix of synthetic text, one text cut at every depth (8-token reply); measured turn task is recorded per row; tolerance max(32, 0.500%) on cache_n and prompt_n; actual counts per sample in rows",
+        "synthetic text: 1.162 tokens/word, template overhead 23 tokens",
+        "warm-up: 1 discarded request(s) of the timed shape at each depth before its 1 timed repetition(s)"
+      ]
+    },
+    "gufo-2026-12-20-09ab80f1-single-drafter-iq3-xxs": {
+      "engine": "gufo",
+      "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
+      "dirty": true,
+      "patch_id": "37f721dcdaa3ed2811c7cdef5902f733bd9374c6",
+      "build": "nix-release",
+      "date": "2026-12-20",
+      "host": "d47013c14bab9e6f986e1fe85636ff6eb7460020cc1105aca53273b3f773301d",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "36767",
+        "--sessions",
+        "1",
+        "llm",
+        "--model",
+        "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+        "--context",
+        "133760",
+        "--served-model-name",
+        "bench",
+        "--think",
+        "off",
+        "--max-pending-per-client",
+        "8",
+        "--speculative",
+        "mtp",
+        "--mtp-model",
+        "mtp-Qwen4-35B-A3B-Q8_0.gguf"
+      ],
+      "extension": {
+        "name": "qwen4moe_flavors",
+        "version": "0.3.1",
+        "revision": "ad99fee158b42407259f616369d3e49c73dedf3b"
+      },
+      "notes": [
+        "pp2048/tg128; depth is a cached conversation prefix of synthetic text, one text cut at every depth (8-token reply); measured turn task is recorded per row; tolerance max(32, 0.500%) on cache_n and prompt_n; actual counts per sample in rows",
+        "synthetic text: 1.162 tokens/word, template overhead 23 tokens",
+        "warm-up: 1 discarded request(s) of the timed shape at each depth before its 1 timed repetition(s)"
+      ]
+    },
+    "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-xxs": {
+      "engine": "gufo",
+      "version": "09ab80f1541fd299f364a01e914059c68a23cdb7",
+      "dirty": true,
+      "patch_id": "37f721dcdaa3ed2811c7cdef5902f733bd9374c6",
+      "build": "nix-release",
+      "date": "2026-12-20",
+      "host": "d47013c14bab9e6f986e1fe85636ff6eb7460020cc1105aca53273b3f773301d",
+      "command": [
+        "gufo",
+        "serve",
+        "--port",
+        "36767",
+        "--sessions",
+        "1",
+        "llm",
+        "--model",
+        "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
         "--context",
         "133760",
         "--served-model-name",
@@ -285,15 +762,15 @@
             "depth": 0
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-ar-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 2355.91,
+              "value": 2504.7,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 50.07,
+              "value": 50.24,
               "sd": null,
               "n": 1
             }
@@ -305,15 +782,15 @@
             "depth": 4096
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-ar-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 2087.24,
+              "value": 2090.73,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 48.76,
+              "value": 48.71,
               "sd": null,
               "n": 1
             }
@@ -325,10 +802,10 @@
             "depth": 8192
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-ar-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 2029.61,
+              "value": 2041.33,
               "sd": null,
               "n": 1
             },
@@ -345,15 +822,15 @@
             "depth": 12288
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-ar-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 2028.85,
+              "value": 2025.13,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 48.56,
+              "value": 48.59,
               "sd": null,
               "n": 1
             }
@@ -365,15 +842,15 @@
             "depth": 16384
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-ar-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 1963.84,
+              "value": 1938.26,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 48.48,
+              "value": 48.6,
               "sd": null,
               "n": 1
             }
@@ -385,15 +862,15 @@
             "depth": 32768
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-ar-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 1900.54,
+              "value": 1941.12,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 48.32,
+              "value": 48.39,
               "sd": null,
               "n": 1
             }
@@ -405,15 +882,15 @@
             "depth": 65536
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-ar-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 1803.44,
+              "value": 1812.45,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 47.99,
+              "value": 48.01,
               "sd": null,
               "n": 1
             }
@@ -425,15 +902,15 @@
             "depth": 131072
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-ar-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 1496.22,
+              "value": 1593.98,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 46.57,
+              "value": 46.95,
               "sd": null,
               "n": 1
             }
@@ -489,64 +966,160 @@
           "params": {
             "depth": 0
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 2084.6,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 46.15,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 4096
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1846.37,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 45.94,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 8192
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1723.69,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 45.25,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 12288
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1684.17,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 45.31,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 16384
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1622.33,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 45.29,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 32768
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1667.14,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 45.2,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 65536
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1500.75,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 44.99,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 131072
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1391.95,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 44.49,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -598,64 +1171,160 @@
           "params": {
             "depth": 0
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1737.54,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 39.95,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 4096
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1579.03,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 39.89,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 8192
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1544.93,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 39.92,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 12288
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1526.92,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 39.84,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 16384
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1520.04,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 39.63,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 32768
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1507.65,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 39.72,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 65536
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1382.65,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 39.53,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 131072
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1250.58,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 39.11,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -707,64 +1376,160 @@
           "params": {
             "depth": 0
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1658.0,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 38.92,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 4096
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1517.89,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 38.86,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 8192
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1485.71,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 38.81,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 12288
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1418.23,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 38.72,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 16384
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1419.89,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 38.81,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 32768
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1439.19,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 38.69,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 65536
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1316.27,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 38.47,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "depth": 131072
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-ar-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1223.11,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 38.13,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -820,15 +1585,15 @@
             "workload": "mixed"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 2377.73,
+              "value": 2356.56,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 82.38,
+              "value": 82.25,
               "sd": null,
               "n": 1
             }
@@ -841,15 +1606,15 @@
             "workload": "repetitive"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 2314.33,
+              "value": 2305.48,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 242.67,
+              "value": 244.28,
               "sd": null,
               "n": 1
             }
@@ -862,15 +1627,15 @@
             "workload": "mixed"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 2003.24,
+              "value": 2016.19,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 76.05,
+              "value": 75.85,
               "sd": null,
               "n": 1
             }
@@ -883,15 +1648,15 @@
             "workload": "repetitive"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 2016.36,
+              "value": 2029.22,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 248.22,
+              "value": 246.5,
               "sd": null,
               "n": 1
             }
@@ -904,15 +1669,15 @@
             "workload": "mixed"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 2025.12,
+              "value": 1983.77,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 75.54,
+              "value": 74.92,
               "sd": null,
               "n": 1
             }
@@ -925,15 +1690,15 @@
             "workload": "repetitive"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 2011.21,
+              "value": 2007.55,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 249.26,
+              "value": 249.35,
               "sd": null,
               "n": 1
             }
@@ -946,15 +1711,15 @@
             "workload": "mixed"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 1945.97,
+              "value": 1923.48,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 74.52,
+              "value": 74.74,
               "sd": null,
               "n": 1
             }
@@ -967,15 +1732,15 @@
             "workload": "repetitive"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 1919.95,
+              "value": 1941.67,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 246.33,
+              "value": 245.02,
               "sd": null,
               "n": 1
             }
@@ -988,15 +1753,15 @@
             "workload": "mixed"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 1873.95,
+              "value": 1882.79,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 74.93,
+              "value": 75.04,
               "sd": null,
               "n": 1
             }
@@ -1009,15 +1774,15 @@
             "workload": "repetitive"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 1868.2,
+              "value": 1901.0,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 246.16,
+              "value": 247.25,
               "sd": null,
               "n": 1
             }
@@ -1030,15 +1795,15 @@
             "workload": "mixed"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 1817.87,
+              "value": 1830.24,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 62.14,
+              "value": 62.2,
               "sd": null,
               "n": 1
             }
@@ -1051,15 +1816,15 @@
             "workload": "repetitive"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 1861.36,
+              "value": 1888.73,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 232.99,
+              "value": 233.15,
               "sd": null,
               "n": 1
             }
@@ -1072,15 +1837,15 @@
             "workload": "mixed"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 1653.87,
+              "value": 1683.46,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 71.91,
+              "value": 72.12,
               "sd": null,
               "n": 1
             }
@@ -1093,15 +1858,15 @@
             "workload": "repetitive"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 1632.23,
+              "value": 1610.06,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 232.61,
+              "value": 234.68,
               "sd": null,
               "n": 1
             }
@@ -1114,15 +1879,15 @@
             "workload": "mixed"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 1385.25,
+              "value": 1370.58,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 72.13,
+              "value": 72.34,
               "sd": null,
               "n": 1
             }
@@ -1135,15 +1900,15 @@
             "workload": "repetitive"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-2",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ad-iq4-xs",
           "metrics": {
             "prefill_tok_s": {
-              "value": 1282.3,
+              "value": 1386.4,
               "sd": null,
               "n": 1
             },
             "decode_tok_s": {
-              "value": 218.67,
+              "value": 219.12,
               "sd": null,
               "n": 1
             }
@@ -1232,8 +1997,20 @@
             "depth": 0,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1888.84,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 64.05,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1241,8 +2018,20 @@
             "depth": 0,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1910.93,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 192.34,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1250,8 +2039,20 @@
             "depth": 4096,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1735.18,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 51.51,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1259,8 +2060,20 @@
             "depth": 4096,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1736.41,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 113.27,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1268,8 +2081,20 @@
             "depth": 8192,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1675.92,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 69.51,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1277,8 +2102,20 @@
             "depth": 8192,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1709.42,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 204.5,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1286,8 +2123,20 @@
             "depth": 12288,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1641.43,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 71.92,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1295,8 +2144,20 @@
             "depth": 12288,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1653.07,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 200.47,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1304,8 +2165,20 @@
             "depth": 16384,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1629.71,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 67.44,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1313,8 +2186,20 @@
             "depth": 16384,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1604.31,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 192.72,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1322,8 +2207,20 @@
             "depth": 32768,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1578.65,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 66.9,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1331,8 +2228,20 @@
             "depth": 32768,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1612.36,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 199.55,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1340,8 +2249,20 @@
             "depth": 65536,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1492.11,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 69.9,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1349,8 +2270,20 @@
             "depth": 65536,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1456.65,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 196.19,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1358,8 +2291,20 @@
             "depth": 131072,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1349.13,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 69.11,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1367,8 +2312,20 @@
             "depth": 131072,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-ud-iq4-xs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1267.69,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 193.72,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1453,8 +2410,20 @@
             "depth": 0,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1677.62,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 45.64,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1462,8 +2431,20 @@
             "depth": 0,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1691.85,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 127.11,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1471,8 +2452,20 @@
             "depth": 4096,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1560.54,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 49.42,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1480,8 +2473,20 @@
             "depth": 4096,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1505.82,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 177.12,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1489,8 +2494,20 @@
             "depth": 8192,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1485.91,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 63.44,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1498,8 +2515,20 @@
             "depth": 8192,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1536.0,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 171.99,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1507,8 +2536,20 @@
             "depth": 12288,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1523.83,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 57.89,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1516,8 +2557,20 @@
             "depth": 12288,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1509.25,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 176.56,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1525,8 +2578,20 @@
             "depth": 16384,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1432.01,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 65.41,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1534,8 +2599,20 @@
             "depth": 16384,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1457.6,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 171.95,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1543,8 +2620,20 @@
             "depth": 32768,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1417.45,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 60.55,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1552,8 +2641,20 @@
             "depth": 32768,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1420.87,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 166.55,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1561,8 +2662,20 @@
             "depth": 65536,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1377.16,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 59.65,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1570,8 +2683,20 @@
             "depth": 65536,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1349.73,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 166.85,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1579,8 +2704,20 @@
             "depth": 131072,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1216.78,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 65.89,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1588,8 +2725,20 @@
             "depth": 131072,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-s",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1154.67,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 171.11,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1674,8 +2823,20 @@
             "depth": 0,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1600.42,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 59.61,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1683,8 +2844,20 @@
             "depth": 0,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1617.78,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 167.26,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1692,8 +2865,20 @@
             "depth": 4096,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1466.37,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 51.97,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1701,8 +2886,20 @@
             "depth": 4096,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1461.16,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 62.39,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1710,8 +2907,20 @@
             "depth": 8192,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1435.21,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 64.96,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1719,8 +2928,20 @@
             "depth": 8192,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1471.58,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 62.96,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1728,8 +2949,20 @@
             "depth": 12288,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1424.35,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 67.74,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1737,8 +2970,20 @@
             "depth": 12288,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1416.85,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 57.91,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1746,8 +2991,20 @@
             "depth": 16384,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1400.97,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 57.57,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1755,8 +3012,20 @@
             "depth": 16384,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1410.61,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 167.62,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1764,8 +3033,20 @@
             "depth": 32768,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1411.6,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 64.93,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1773,8 +3054,20 @@
             "depth": 32768,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1403.01,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 170.66,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1782,8 +3075,20 @@
             "depth": 65536,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1283.38,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 57.21,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1791,8 +3096,20 @@
             "depth": 65536,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1300.56,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 169.28,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1800,8 +3117,20 @@
             "depth": 131072,
             "workload": "mixed"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1225.13,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 61.14,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -1809,8 +3138,20 @@
             "depth": 131072,
             "workload": "repetitive"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-single-drafter-repetition-iq3-xxs",
+          "metrics": {
+            "prefill_tok_s": {
+              "value": 1111.64,
+              "sd": null,
+              "n": 1
+            },
+            "decode_tok_s": {
+              "value": 61.37,
+              "sd": null,
+              "n": 1
+            }
+          }
         },
         {
           "engine": "gufo",
@@ -3019,7 +4360,7 @@
             "workload": "16K prefix, pp4096 + tg128"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-memory-2",
+          "run": "gufo-2026-12-20-09ab80f1-memory-ad-iq4-xs-2",
           "metrics": {
             "peak_device_memory_bytes": {
               "value": 34628173824.0
@@ -3032,7 +4373,7 @@
             "workload": "pp2048 + tg128"
           },
           "status": "measured",
-          "run": "gufo-2026-12-20-09ab80f1-memory-2",
+          "run": "gufo-2026-12-20-09ab80f1-memory-ad-iq4-xs-2",
           "metrics": {
             "peak_device_memory_bytes": {
               "value": 30000346562.56
@@ -3063,16 +4404,26 @@
           "params": {
             "workload": "16K prefix, pp4096 + tg128"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-memory-ud-iq4-xs-2",
+          "metrics": {
+            "peak_device_memory_bytes": {
+              "value": 33876554547.2
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "workload": "pp2048 + tg128"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-memory-ud-iq4-xs-2",
+          "metrics": {
+            "peak_device_memory_bytes": {
+              "value": 29248727285.76
+            }
+          }
         }
       ]
     },
@@ -3098,16 +4449,26 @@
           "params": {
             "workload": "16K prefix, pp4096 + tg128"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-memory-iq3-s-2",
+          "metrics": {
+            "peak_device_memory_bytes": {
+              "value": 29914447216.64
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "workload": "pp2048 + tg128"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-memory-iq3-s-2",
+          "metrics": {
+            "peak_device_memory_bytes": {
+              "value": 25286619955.2
+            }
+          }
         }
       ]
     },
@@ -3133,16 +4494,26 @@
           "params": {
             "workload": "16K prefix, pp4096 + tg128"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-memory-iq3-xxs-2",
+          "metrics": {
+            "peak_device_memory_bytes": {
+              "value": 28797755719.68
+            }
+          }
         },
         {
           "engine": "gufo",
           "params": {
             "workload": "pp2048 + tg128"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-memory-iq3-xxs-2",
+          "metrics": {
+            "peak_device_memory_bytes": {
+              "value": 24169928458.24
+            }
+          }
         }
       ]
     },
@@ -3170,7 +4541,37 @@
           "run": "gufo-2026-12-20-09ab80f1-loading-2",
           "metrics": {
             "load_ready_s": {
-              "value": 5.954,
+              "value": 6.418,
+              "sd": null,
+              "n": 1
+            }
+          }
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "model_variant": "iq3-s"
+          },
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-loading-2",
+          "metrics": {
+            "load_ready_s": {
+              "value": 5.708,
+              "sd": null,
+              "n": 1
+            }
+          }
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "model_variant": "iq3-xxs"
+          },
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-loading-2",
+          "metrics": {
+            "load_ready_s": {
+              "value": 5.496,
               "sd": null,
               "n": 1
             }
@@ -3181,24 +4582,15 @@
           "params": {
             "model_variant": "ud-iq4-xs"
           },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
-        },
-        {
-          "engine": "gufo",
-          "params": {
-            "model_variant": "iq3-s"
-          },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
-        },
-        {
-          "engine": "gufo",
-          "params": {
-            "model_variant": "iq3-xxs"
-          },
-          "status": "todo",
-          "reason": "not yet measured - the four-flavor measurement campaign (model-bench on gufo + the extension at the measured revision) is pending for this variant; see issue #7"
+          "status": "measured",
+          "run": "gufo-2026-12-20-09ab80f1-loading-2",
+          "metrics": {
+            "load_ready_s": {
+              "value": 7.032,
+              "sd": null,
+              "n": 1
+            }
+          }
         }
       ]
     }

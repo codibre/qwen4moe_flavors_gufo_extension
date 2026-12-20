@@ -1,0 +1,668 @@
+{
+  "schema": "gufo-benchmarks/2",
+  "model": {
+    "id": "qwen4-35b-a3b-flavors",
+    "name": "Qwen4-35B-A3B flavors (AtomicChat Uncensored)",
+    "short": "Qwen4-35B-A3B flavors",
+    "category": "llm",
+    "class": "medium-moe",
+    "summary": "Qwen4-35B-A3B containers served through the qwen4moe_flavors extension on gufo's in-tree qwen4_35b_a3b runtime. This file measures the AtomicChat Uncensored AD-IQ4_XS rung (IQ4_XS imatrix, single file, 35,430,220,064 B) with the official unsloth MTP sidecar (Q8_0) as drafter, on Strix Halo (gfx1151). The extension's other served rungs (SC117 abliterated-UD UD-IQ4_XS, ISTA-DASLab GSQ-RCO IQ3_S/IQ3_XXS) are pending measurement and will join as variants.",
+    "format": "AtomicChat Qwen4-35B-A3B-Uncensored-GGUF AD-IQ4_XS (IQ4_XS imatrix, single file)",
+    "max_context": 1048576,
+    "drafter": "mtp",
+    "variants": {
+      "default": {
+        "label": "AD-IQ4_XS"
+      }
+    }
+  },
+  "hosts": {},
+  "engines": {
+    "gufo": {
+      "name": "Gufo",
+      "role": "subject"
+    }
+  },
+  "runs": {},
+  "suites": [
+    {
+      "id": "single-ar",
+      "title": "Single user, autoregressive",
+      "description": "pp2048/tg128 turns over a synthetic-paragraph cached prefix; depth is the prefix in tokens.",
+      "fixed": {
+        "prompt_tokens": 2048,
+        "output_tokens": 128,
+        "concurrency": 1,
+        "mode": "ar"
+      },
+      "axes": [
+        "depth"
+      ],
+      "metrics": [
+        "prefill_tok_s",
+        "decode_tok_s"
+      ],
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 0
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 4096
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 8192
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 16384
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 32768
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 65536
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 131072
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 262144
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 524288
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 1000000
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        }
+      ]
+    },
+    {
+      "id": "multi-ar",
+      "title": "Multiple users, autoregressive",
+      "description": "1-8 concurrent users, pp2048 prose prompt, tg128, context 4096 per user; summed decode rates.",
+      "fixed": {
+        "prompt_tokens": 2048,
+        "output_tokens": 128,
+        "context": 4096,
+        "mode": "ar"
+      },
+      "axes": [
+        "concurrency"
+      ],
+      "metrics": [
+        "aggregate_decode_tok_s"
+      ],
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 1
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 2
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 4
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 6
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 8
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        }
+      ]
+    },
+    {
+      "id": "loading",
+      "title": "Loading time",
+      "description": "Cold model files to HTTP readiness, C1.",
+      "fixed": {
+        "concurrency": 1
+      },
+      "axes": [
+        "model_variant"
+      ],
+      "metrics": [
+        "load_ready_s"
+      ],
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "model_variant": "default"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "title": "Memory occupation",
+      "description": "Peak device HIP memory per workload.",
+      "fixed": {
+        "mode": "ar",
+        "concurrency": 1
+      },
+      "axes": [
+        "workload"
+      ],
+      "metrics": [
+        "peak_device_memory_bytes"
+      ],
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "pp2048 + tg128"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "workload": "16K prefix, pp4096 + tg128"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        }
+      ]
+    },
+    {
+      "id": "single-drafter",
+      "title": "Single user, MTP",
+      "description": "The same turns with the MTP sidecar drafter serving; mixed and repetitive workloads.",
+      "fixed": {
+        "prompt_tokens": 2048,
+        "output_tokens": 128,
+        "concurrency": 1,
+        "mode": "drafter",
+        "drafter": "mtp"
+      },
+      "axes": [
+        "depth",
+        "workload"
+      ],
+      "metrics": [
+        "prefill_tok_s",
+        "decode_tok_s"
+      ],
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 0,
+            "workload": "mixed"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 0,
+            "workload": "repetitive"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 4096,
+            "workload": "mixed"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 4096,
+            "workload": "repetitive"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 8192,
+            "workload": "mixed"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 8192,
+            "workload": "repetitive"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 16384,
+            "workload": "mixed"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 16384,
+            "workload": "repetitive"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 32768,
+            "workload": "mixed"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 32768,
+            "workload": "repetitive"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 65536,
+            "workload": "mixed"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 65536,
+            "workload": "repetitive"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 131072,
+            "workload": "mixed"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 131072,
+            "workload": "repetitive"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 262144,
+            "workload": "mixed"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 262144,
+            "workload": "repetitive"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 524288,
+            "workload": "mixed"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 524288,
+            "workload": "repetitive"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 1000000,
+            "workload": "mixed"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "depth": 1000000,
+            "workload": "repetitive"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        }
+      ]
+    },
+    {
+      "id": "multi-drafter",
+      "title": "Multiple users, MTP",
+      "description": "Concurrent users with the MTP sidecar drafter; the C1 rows cross-check single-drafter.",
+      "fixed": {
+        "prompt_tokens": 2048,
+        "output_tokens": 128,
+        "context": 4096,
+        "drafter": "mtp"
+      },
+      "axes": [
+        "concurrency",
+        "workload",
+        "mode"
+      ],
+      "metrics": [
+        "aggregate_decode_tok_s"
+      ],
+      "results": [
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 1,
+            "workload": "mixed",
+            "mode": "ar"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 1,
+            "workload": "mixed",
+            "mode": "drafter"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 1,
+            "workload": "repetitive",
+            "mode": "ar"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 1,
+            "workload": "repetitive",
+            "mode": "drafter"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 2,
+            "workload": "mixed",
+            "mode": "ar"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 2,
+            "workload": "mixed",
+            "mode": "drafter"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 2,
+            "workload": "repetitive",
+            "mode": "ar"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 2,
+            "workload": "repetitive",
+            "mode": "drafter"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 4,
+            "workload": "mixed",
+            "mode": "ar"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 4,
+            "workload": "mixed",
+            "mode": "drafter"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 4,
+            "workload": "repetitive",
+            "mode": "ar"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 4,
+            "workload": "repetitive",
+            "mode": "drafter"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 6,
+            "workload": "mixed",
+            "mode": "ar"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 6,
+            "workload": "mixed",
+            "mode": "drafter"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 6,
+            "workload": "repetitive",
+            "mode": "ar"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 6,
+            "workload": "repetitive",
+            "mode": "drafter"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 8,
+            "workload": "mixed",
+            "mode": "ar"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 8,
+            "workload": "mixed",
+            "mode": "drafter"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 8,
+            "workload": "repetitive",
+            "mode": "ar"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        },
+        {
+          "engine": "gufo",
+          "params": {
+            "concurrency": 8,
+            "workload": "repetitive",
+            "mode": "drafter"
+          },
+          "status": "todo",
+          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+        }
+      ]
+    }
+  ]
+}

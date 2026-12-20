@@ -4,15 +4,33 @@
   "model": {
     "id": "qwen4-35b-a3b-flavors",
     "docs": "qwen4-35b-a3b-flavors",
-    "label": "Qwen4-35B-A3B Uncensored AD-IQ4_XS"
+    "label": "Qwen4-35B-A3B flavors"
   },
   "files": {
-    "gguf": "~/.lmstudio/models/atomicchat/Qwen4-35B-A3B-Uncensored-GGUF/Qwen4-35B-A3B-Uncensored-AD-IQ4_XS.gguf \u2014 AtomicChat Qwen4-35B-A3B-Uncensored-GGUF AD-IQ4_XS, IQ4_XS imatrix, single file (35,430,220,064 B)",
-    "mtp": "~/.lmstudio/models/unsloth/Qwen4-35B-A3B-GGUF/MTP/mtp-Qwen4-35B-A3B-Q8_0.gguf \u2014 official unsloth MTP sidecar (Q8_0, 2,006,805,984 B), the drafter this extension serves by default"
+    "gguf": "trunk GGUF per variant (first shard when sharded; gufo auto-discovers shard 2)",
+    "mtp": "official unsloth MTP sidecar mtp-Qwen4-35B-A3B-Q8_0.gguf (Q8_0) - one for every trunk"
   },
   "variants": {
-    "default": {
+    "ad-iq4-xs": {
       "label": "AD-IQ4_XS",
+      "requires": [
+        "gguf"
+      ]
+    },
+    "ud-iq4-xs": {
+      "label": "SC117 UD-IQ4_XS",
+      "requires": [
+        "gguf"
+      ]
+    },
+    "iq3-s": {
+      "label": "ISTA IQ3_S",
+      "requires": [
+        "gguf"
+      ]
+    },
+    "iq3-xxs": {
+      "label": "ISTA IQ3_XXS",
       "requires": [
         "gguf"
       ]
@@ -45,7 +63,7 @@
   "tables": {
     "single-ar": {
       "title": "Single user, autoregressive",
-      "per_variant": false,
+      "per_variant": true,
       "prompt_tokens": 2048,
       "output_tokens": 128,
       "depths": [
@@ -70,7 +88,7 @@
     },
     "single-drafter": {
       "title": "Single user, MTP",
-      "per_variant": false,
+      "per_variant": true,
       "speculative": true,
       "prompt_tokens": 2048,
       "output_tokens": 128,
@@ -106,7 +124,7 @@
     },
     "multi-ar": {
       "title": "Multiple users, autoregressive",
-      "per_variant": false,
+      "per_variant": true,
       "modes": [
         "ar"
       ],
@@ -131,7 +149,7 @@
     },
     "multi-drafter": {
       "title": "Multiple users, MTP",
-      "per_variant": false,
+      "per_variant": true,
       "modes": [
         "mtp"
       ],
@@ -176,7 +194,7 @@
     },
     "memory": {
       "title": "Memory occupation",
-      "per_variant": false,
+      "per_variant": true,
       "context": 133121,
       "workloads": [
         {

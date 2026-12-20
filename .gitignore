@@ -7,3 +7,9 @@ build-*/
 __pycache__/
 compile_commands.json
 CMakeUserPresets.json
+
+# model-bench working files: only artifacts/bench.json is versioned
+# (the registry tree rule allows bench.json and samples/ beside benchmarks.json)
+docs/bench/artifacts/*
+!docs/bench/artifacts/bench.json
+docs/bench/samples/

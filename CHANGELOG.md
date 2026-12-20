@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.1 — 2026-12-19: registry benchmarks (issue #7)
+
+- **`docs/bench/` — `benchmarks.json` + model-bench config for the
+  extension registry.** The gufo extension registry now requires a
+  `gufo-benchmarks/2` benchmarks file with every release, validated by
+  gufo's `tools/gufo/benchmarks/core.py` and the registry's
+  `tools/registry.py benchmarks` check (at least one measured result
+  from a run of this extension). Adds `docs/bench/artifacts/bench.json`
+  (model-bench config: the AD-IQ4_XS rung + the unsloth MTP sidecar
+  drafter, the six required llm tables), the `docs/bench/benchmarks.json`
+  scaffold (canonical-grid TODO results) and the card skeleton
+  `docs/bench/BENCHMARKS.md`. Measured cells land with the measurement
+  campaign on this branch before the release is tagged.
+
 ## 0.3.0 — 2026-12-10: ISTA/SC117 support, extension-contained dense route, sidecar MTP
 
 - **ISTA GSQ-RCO expert kernel port (§8)** — codebook grids for

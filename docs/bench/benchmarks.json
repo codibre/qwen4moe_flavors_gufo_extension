@@ -148,7 +148,7 @@
             "concurrency": 1
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -156,7 +156,7 @@
             "concurrency": 2
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -164,7 +164,7 @@
             "concurrency": 4
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -172,7 +172,7 @@
             "concurrency": 6
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -180,7 +180,7 @@
             "concurrency": 8
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         }
       ]
     },
@@ -470,7 +470,7 @@
             "mode": "ar"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -480,7 +480,7 @@
             "mode": "drafter"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -490,7 +490,7 @@
             "mode": "ar"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -500,7 +500,7 @@
             "mode": "drafter"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -510,7 +510,7 @@
             "mode": "ar"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -520,7 +520,7 @@
             "mode": "drafter"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -530,7 +530,7 @@
             "mode": "ar"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -540,7 +540,7 @@
             "mode": "drafter"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -550,7 +550,7 @@
             "mode": "ar"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -560,7 +560,7 @@
             "mode": "drafter"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -570,7 +570,7 @@
             "mode": "ar"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -580,7 +580,7 @@
             "mode": "drafter"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -590,7 +590,7 @@
             "mode": "ar"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -600,7 +600,7 @@
             "mode": "drafter"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -610,7 +610,7 @@
             "mode": "ar"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -620,7 +620,7 @@
             "mode": "drafter"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -630,7 +630,7 @@
             "mode": "ar"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -640,7 +640,7 @@
             "mode": "drafter"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -650,7 +650,7 @@
             "mode": "ar"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         },
         {
           "engine": "gufo",
@@ -660,7 +660,7 @@
             "mode": "drafter"
           },
           "status": "todo",
-          "reason": "not yet measured - the measurement campaign (model-bench on gufo + the extension at the measured revision) is pending; see issue #7"
+          "reason": "not yet measured - the driver's cross-concurrency exactness gate fails at C2 on the extension's batched path (2026-12-20 campaign); investigation pending, see the PR"
         }
       ]
     }
